@@ -1,20 +1,52 @@
+import { Download, FolderOpen, Image, LayoutTemplate, Save } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
+import { TEMPLATES } from '../data/templates.js'
 
-export default function Toolbar({ onTool, onDownload }) {
+const ICON = { size: 17, strokeWidth: 2 }
+
+function IconButton({ title, icon: Icon, onClick }) {
+  return (
+    <button className="tool" title={title} aria-label={title} onClick={onClick}>
+      <Icon {...ICON} />
+    </button>
+  )
+}
+
+export default function Toolbar({ status, onTool, onTemplate, onOpen, onSave, onImage, onDownload }) {
   return (
     <header className="topbar">
       <span className="brand">Typst Editor</span>
-      <nav className="tools" aria-label="Formatting">
+      <nav className="tools" aria-label="Toolbar">
+        <label className="tool template" title="New from template">
+          <LayoutTemplate {...ICON} />
+          <select
+            aria-label="New from template"
+            value=""
+            onChange={(e) => onTemplate(TEMPLATES[e.target.value])}
+          >
+            <option value="" disabled>New from template</option>
+            {TEMPLATES.map((t, i) => <option key={t.name} value={i}>{t.name[0].toUpperCase() + t.name.slice(1)}</option>)}
+          </select>
+        </label>
+        <IconButton title="Open .typ file" icon={FolderOpen} onClick={onOpen} />
+        <IconButton title="Save .typ file (Ctrl+S)" icon={Save} onClick={onSave} />
+        <span className="divider" />
         {TOOLS.map((tool, i) => (
           <span key={tool.title} className="tool-wrap">
             {i > 0 && TOOLS[i - 1].group !== tool.group && <span className="divider" />}
-            <button className="tool" title={tool.title} aria-label={tool.title} onClick={() => onTool(tool)}>
-              {tool.label}
-            </button>
+            <IconButton title={tool.title} icon={tool.icon} onClick={() => onTool(tool)} />
           </span>
         ))}
+        <IconButton title="Insert image" icon={Image} onClick={onImage} />
       </nav>
-      <button className="primary" onClick={onDownload}>Download PDF</button>
+      <span className={`status ${status}`} role="status" title={status}>
+        <span className="dot" />
+        <span className="status-text">{{ saved: 'Saved', compiling: 'Compiling…', error: 'Error' }[status]}</span>
+      </span>
+      <button className="primary" onClick={onDownload}>
+        <Download {...ICON} />
+        <span><span className="long">Download </span>PDF</span>
+      </button>
     </header>
   )
 }

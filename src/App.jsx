@@ -2,26 +2,45 @@ import { useEffect, useRef, useState } from 'react'
 import Toolbar from './components/Toolbar.jsx'
 import SourceEditor from './components/SourceEditor.jsx'
 import Preview from './components/Preview.jsx'
-import { renderPdf, renderSvg } from './lib/typst.js'
+import { addFile, renderPdf, renderSvg } from './lib/typst.js'
 import { wrap } from './lib/wrap.js'
-import STARTER from './data/starter.typ?raw'
+import { wordCount } from './lib/stats.js'
+import { download, pickFile } from './lib/files.js'
+import { TEMPLATES } from './data/templates.js'
+
+const WELCOME = TEMPLATES.find((t) => t.name === 'welcome').text
+const dataUrlToBytes = (url) => fetch(url).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b))
 
 export default function App() {
-  const [source, setSource] = useState(() => localStorage.getItem('doc') ?? STARTER)
+  const [source, setSource] = useState(() => localStorage.getItem('doc') ?? WELCOME)
+  // Images are kept as data URLs so they survive a reload: { "/images/cat.png": "data:…" }
+  const [images, setImages] = useState(() => JSON.parse(localStorage.getItem('images') ?? '{}'))
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
+  const [status, setStatus] = useState('compiling')
+  const [zoom, setZoom] = useState(100)
+  const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
   const textRef = useRef(null)
+  const panesRef = useRef(null)
+
+  // Runs once, before the first compile is queued, so saved images are ready.
+  useEffect(() => {
+    for (const [path, url] of Object.entries(images)) addFile(path, dataUrlToBytes(url))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     localStorage.setItem('doc', source)
+    setStatus('compiling')
     const t = setTimeout(() => {
       renderSvg(source).then(
-        (out) => { setSvg(out); setError('') },
-        (e) => setError(String(e)), // keep last good preview visible
+        (out) => { setSvg(out); setError(''); setStatus('saved') },
+        (e) => { setError(String(e)); setStatus('error') }, // keep last good preview visible
       )
     }, 300)
     return () => clearTimeout(t)
   }, [source])
+
+  useEffect(() => localStorage.setItem('split', split), [split])
 
   function applyTool(tool) {
     const el = textRef.current
@@ -33,23 +52,89 @@ export default function App() {
     })
   }
 
+  function replaceDocument(text) {
+    if (source.trim() && source !== text && !confirm('Replace the current document? Save it first if you want to keep it.')) return
+    setSource(text)
+  }
+
+  async function openFile() {
+    replaceDocument(await (await pickFile('.typ,.txt')).text())
+  }
+
+  const saveFile = () => download(source, 'document.typ', 'text/plain')
+
+  async function insertImage() {
+    const file = await pickFile('image/png,image/jpeg,image/gif,image/svg+xml')
+    const path = `/images/${file.name.replace(/[^\w.-]/g, '_')}`
+    addFile(path, file.arrayBuffer().then((b) => new Uint8Array(b)))
+    const url = await new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.readAsDataURL(file)
+    })
+    const next = { ...images, [path]: url }
+    setImages(next)
+    try {
+      localStorage.setItem('images', JSON.stringify(next))
+    } catch {
+      setError('Image added, but it is too large to keep after a reload (browser storage is full).')
+    }
+    applyTool({ before: `\n#image("${path}", width: 80%)\n`, after: '', placeholder: '' })
+  }
+
   async function downloadPdf() {
     try {
-      const pdf = await renderPdf(source)
-      const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }))
-      Object.assign(document.createElement('a'), { href: url, download: 'document.pdf' }).click()
-      URL.revokeObjectURL(url)
+      download(await renderPdf(source), 'document.pdf', 'application/pdf')
     } catch (e) {
       setError(String(e))
     }
   }
 
+  function startResize(ev) {
+    ev.currentTarget.setPointerCapture(ev.pointerId)
+    const move = (e) => {
+      const r = panesRef.current.getBoundingClientRect()
+      setSplit(Math.min(80, Math.max(20, ((e.clientX - r.left) / r.width) * 100)))
+    }
+    ev.target.addEventListener('pointermove', move)
+    ev.target.addEventListener('pointerup', () => ev.target.removeEventListener('pointermove', move), { once: true })
+  }
+
+  function resizeWithKeys(ev) {
+    const step = { ArrowLeft: -5, ArrowRight: 5 }[ev.key]
+    if (step) setSplit((s) => Math.min(80, Math.max(20, s + step)))
+  }
+
   return (
     <div className="app">
-      <Toolbar onTool={applyTool} onDownload={downloadPdf} />
-      <main className="panes">
-        <SourceEditor textRef={textRef} value={source} onChange={setSource} onTool={applyTool} />
-        <Preview svg={svg} error={error} />
+      <Toolbar
+        status={status}
+        onTool={applyTool}
+        onTemplate={(t) => replaceDocument(t.text)}
+        onOpen={openFile}
+        onSave={saveFile}
+        onImage={insertImage}
+        onDownload={downloadPdf}
+      />
+      <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
+        <SourceEditor textRef={textRef} value={source} onChange={setSource} onTool={applyTool} onSave={saveFile} />
+        <div
+          className="resizer"
+          role="separator"
+          aria-label="Resize panes"
+          aria-orientation="vertical"
+          aria-valuenow={Math.round(split)}
+          tabIndex={0}
+          onPointerDown={startResize}
+          onKeyDown={resizeWithKeys}
+        />
+        <Preview
+          svg={svg}
+          error={error}
+          zoom={zoom}
+          onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
+          words={wordCount(source)}
+        />
       </main>
     </div>
   )
