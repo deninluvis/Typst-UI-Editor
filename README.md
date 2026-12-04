@@ -62,6 +62,9 @@ docs/                     screenshots, plans
 
 To add a toolbar button, add one entry to `src/data/tools.js`. To add a template, drop a `.typ` file into `src/data/templates/`.
 
+## Roadmap
+Planned features, one section per Claude session: see [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Notes
 - The Typst compiler is a large download (~38 MB uncompressed), so the first load is slow. Enable gzip/brotli on your host.
 - Images are stored in the browser's localStorage (about 5 MB in total). Larger images still work until the page is reloaded.
