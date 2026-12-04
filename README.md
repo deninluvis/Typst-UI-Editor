@@ -19,6 +19,7 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Table builder (table button in the format bar): rows, columns, header row, merged cells, borders, header colour, alignment, caption and label
 - Figures (image, table, code) with captions; label button (`<label>`), a Reference picker listing every label (`@label`), and Contents: table of contents, list of figures, list of tables
 - Bibliography: add `.bib` (BibTeX) or `.yml` (Hayagriva) sources, cite with the Cite picker (`@key`), and insert the reference list in APA, IEEE, Chicago, MLA, Harvard, Vancouver, Nature, ACS or Springer style
+- Project files dialog (folder-tree button): upload images, fonts (.ttf/.otf), data (CSV, JSON, YAML, TOML, XML), .bib and .typ files, insert each with one click (a CSV becomes a table), `#include` your other documents, and export or import the whole project as a .zip. Uploaded fonts appear in the Font picker after a reload
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
@@ -49,6 +50,7 @@ src/
     FormatBar.jsx         text formatting row (section 1)
     PageSetup.jsx         page & document setup dialog (section 2)
     MathPanel.jsx         math palette (section 3)
+    FilesDialog.jsx       project files, other documents, zip export/import (section 6)
     TableBuilder.jsx      table builder dialog (section 4)
     Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
     Sidebar.jsx           document list
@@ -62,6 +64,7 @@ src/
     pageSetup.js          dialog settings ⇄ the managed #set block
     math.js               where $…$ math is, and how palette items are inserted
     tables.js             table builder settings → Typst table / figure
+    project.js            file kinds, insert snippets, font names, document paths, project .zip
     bib.js                citation keys in .bib/.yml files, the #bibliography call
     refs.js               finds the <labels> in a document
     diagnostics.js        Typst errors → editor underlines and "Line N: …" messages
@@ -86,5 +89,5 @@ Planned features, one section per Claude session: see [docs/ROADMAP.md](docs/ROA
 
 ## Notes
 - The Typst compiler is a large download (~38 MB uncompressed), so the first load is slow. Enable gzip/brotli on your host.
-- Images are stored in the browser's localStorage (about 5 MB in total). Larger images still work until the page is reloaded.
+- Images, fonts and other project files are stored in the browser's localStorage (about 5 MB in total). Larger files still work until the page is reloaded; export a .zip to keep them.
 - Fonts are fetched from `cdn.jsdelivr.net` on first load, so an internet connection is needed.

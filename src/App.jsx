@@ -6,16 +6,18 @@ import Sidebar from './components/Sidebar.jsx'
 import FormatBar from './components/FormatBar.jsx'
 import PageSetup from './components/PageSetup.jsx'
 import TableBuilder from './components/TableBuilder.jsx'
+import FilesDialog from './components/FilesDialog.jsx'
+import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip } from './lib/project.js'
 import { findLabels } from './lib/refs.js'
 import MathPanel from './components/MathPanel.jsx'
 import { mathAt, mathTool, symbolTool } from './lib/math.js'
 import { DEFAULTS, applySetup, conflicts, minimalChange, readSetup } from './lib/pageSetup.js'
-import { addFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
+import { addFile, preloadFonts, removeFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
 import { describe } from './lib/diagnostics.js'
 import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
 import { wordCount } from './lib/stats.js'
-import { dataUrlBytes, dataUrlText, download, pickFile, readDataUrl } from './lib/files.js'
+import { bytesDataUrl, dataUrlBytes, dataUrlText, download, pickFile, readDataUrl } from './lib/files.js'
 import { bibKeys, bibliographyCall } from './lib/bib.js'
 import { docTitle, loadDocs, newDoc, removeDoc, saveDocs } from './lib/docs.js'
 import { TEMPLATES } from './data/templates.js'
@@ -44,6 +46,13 @@ export default function App() {
   const [zoom, setZoom] = useState(100)
   const [setupOpen, setSetupOpen] = useState(false)
   const [tableOpen, setTableOpen] = useState(false)
+  const [filesOpen, setFilesOpen] = useState(false)
+  const [fontsPending, setFontsPending] = useState(false)
+  const families = useMemo(
+    () => Object.fromEntries(Object.keys(files).filter((p) => fileKind(p) === 'font').map((p) => [p, fontFamily(dataUrlBytes(files[p]))])),
+    [files],
+  )
+  const paths = docPaths(docs)
   const [mathOpen, setMathOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
@@ -54,8 +63,14 @@ export default function App() {
 
   // Runs once, before the first compile is queued, so saved files are ready.
   useEffect(() => {
+    preloadFonts(Object.keys(families).map((p) => dataUrlBytes(files[p]))) // must come before the compiler starts
     for (const [path, url] of Object.entries(files)) addFile(path, dataUrlBytes(url))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Other documents can be #include-d; they only change while open, so mapping them on a switch is enough.
+  useEffect(() => {
+    for (const d of docs) if (d.id !== currentId) addFile(paths[d.id], new TextEncoder().encode(d.text))
+  }, [currentId, docs.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setStatus('compiling')
@@ -167,12 +182,17 @@ export default function App() {
   // Adds files to the project at `${folder}<name>` and keeps them for the next visit. Returns the paths.
   async function storeFiles(list, folder = '/') {
     const added = {}
-    for (const file of list) {
-      const path = folder + file.name.replace(/[^\w.-]/g, '_')
-      added[path] = await readDataUrl(file)
-      addFile(path, dataUrlBytes(added[path]))
-    }
+    for (const file of list) added[(folder ?? folderFor(file.name)) + file.name.replace(/[^\w.-]/g, '_')] = await readDataUrl(file)
+    return saveFiles(added)
+  }
+
+  // Adds { path: dataUrl } to the project.
+  function saveFiles(added, removed = []) {
+    for (const [path, url] of Object.entries(added)) addFile(path, dataUrlBytes(url))
+    for (const path of removed) removeFile(path)
     const next = { ...files, ...added }
+    for (const path of removed) delete next[path]
+    if (Object.keys(added).some((p) => fileKind(p) === 'font')) setFontsPending(true)
     setFiles(next)
     try {
       localStorage.setItem('images', JSON.stringify(next))
@@ -188,6 +208,23 @@ export default function App() {
   }
 
   const addSources = async () => storeFiles([await pickFile('.bib,.yml,.yaml')])
+  const uploadFiles = async () => storeFiles(await pickFile('', true), null)
+
+  function insertFile(path) {
+    setFilesOpen(false)
+    applyTool({ before: insertFor(path, families[path]), after: '', placeholder: '' })
+  }
+
+  function deleteFile(path) {
+    if (confirm(`Delete ${path}? Documents that use it will show an error.`)) saveFiles({}, [path])
+  }
+
+  async function importProject() {
+    const zip = readProjectZip(new Uint8Array(await (await pickFile('.zip')).arrayBuffer()))
+    saveFiles(Object.fromEntries(Object.entries(zip.files).map(([p, bytes]) => [p, bytesDataUrl(bytes)])))
+    const added = zip.docs.map((text) => newDoc(text))
+    if (added.length) setStore((s) => ({ docs: [...added, ...s.docs], currentId: added[0].id }))
+  }
   const insertBibliography = (style) =>
     applyTool({ before: `\n${bibliographyCall(sources, style)}\n`, after: '', placeholder: '' })
 
@@ -225,6 +262,7 @@ export default function App() {
         onOpen={openFile}
         onSave={saveFile}
         onPageSetup={() => setSetupOpen(true)}
+        onFiles={() => setFilesOpen(true)}
         mathOpen={mathOpen}
         onToggleMath={() => setMathOpen((o) => !o)}
         onImage={insertImage}
@@ -234,6 +272,7 @@ export default function App() {
         onTool={applyTool}
         labels={findLabels(source)}
         onTable={() => setTableOpen(true)}
+        extraFonts={[...new Set(Object.values(families).filter(Boolean))]}
         citeKeys={citeKeys}
         hasSources={sources.length > 0}
         onAddSources={addSources}
@@ -250,6 +289,21 @@ export default function App() {
           onClose={() => setMathOpen(false)}
         />
       )}
+      <FilesDialog
+        open={filesOpen}
+        files={files}
+        families={families}
+        docs={docs}
+        paths={paths}
+        currentId={currentId}
+        fontsPending={fontsPending}
+        onUpload={uploadFiles}
+        onInsert={insertFile}
+        onDelete={deleteFile}
+        onExport={() => download(projectZip(docs, files), 'typst-project.zip', 'application/zip')}
+        onImport={importProject}
+        onClose={() => setFilesOpen(false)}
+      />
       <TableBuilder
         open={tableOpen}
         onInsert={(code) => { setTableOpen(false); applyTool({ before: `\n${code}\n`, after: '', placeholder: '' }) }}

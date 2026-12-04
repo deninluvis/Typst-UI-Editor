@@ -1,4 +1,4 @@
-import { $typst } from '@myriaddreamin/typst-all-in-one.ts'
+import { $typst, TypstSnippet } from '@myriaddreamin/typst-all-in-one.ts'
 
 // The compiler handles one job at a time, so every call waits for the previous one.
 let queue = Promise.resolve()
@@ -9,6 +9,9 @@ export const renderPdf = (source) => enqueue(() => $typst.pdf({ mainContent: sou
 // Makes a file (e.g. an image) available to the document at `path`, like "/images/cat.png".
 // `bytes` may be a Promise; it is awaited inside the queue so later compiles see the file.
 export const addFile = (path, bytes) => enqueue(async () => $typst.mapShadow(path, await bytes))
+export const removeFile = (path) => enqueue(() => $typst.unmapShadow(path))
+// Uploaded fonts. Typst reads fonts once, when the compiler starts, so call this before anything else.
+export const preloadFonts = (list) => list.length && $typst.use(TypstSnippet.preloadFonts(list))
 
 // Appended to the document to record where each outline heading lands: [{ page, y }] with y in pt.
 const QUERY_SNIPPET =

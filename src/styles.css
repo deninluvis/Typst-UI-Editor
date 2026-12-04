@@ -179,3 +179,17 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .table-grid input.selected { outline: 2px solid var(--accent); outline-offset: -1px; }
 .span-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .span-row input { width: 56px; height: 28px; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+
+/* Project files */
+.files { width: min(640px, 94vw); }
+.files-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 20px 0; }
+.files-actions .link, .setup-warning .link { display: inline-flex; align-items: center; gap: 6px; }
+.files-hint { margin: 10px 20px 0; font-size: 12px; color: var(--muted); }
+.files-sub { margin: 16px 20px 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.files-list { list-style: none; margin: 8px 20px 16px; padding: 0; border: 1px solid var(--border); border-radius: 10px; }
+.files-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; font-size: 13px; }
+.files-list li + li { border-top: 1px solid var(--border); }
+.files-list .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; }
+.files-list .size { color: var(--muted); font-size: 12px; }
+.files-list .empty { color: var(--muted); }
+.kind { flex: none; width: 88px; padding: 2px 0; border-radius: 6px; background: var(--hover); font-size: 11px; font-weight: 600; text-align: center; }

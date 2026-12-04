@@ -52,7 +52,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Citation picker that searches your sources and inserts `@key`
   - Bibliography style picker (APA, IEEE, Chicago, MLA, …) and where the list is placed
 
-- [ ] **6. Project files, assets & data**
+- [x] **6. Project files, assets & data** — done (Project files dialog; other documents are included instead of a file tree)
   - A file tree per document: several `.typ` files with `#include` and `#import`
   - Asset manager: images and **custom font upload**
   - Data files: CSV, JSON, YAML, TOML and XML, with a "CSV → table" helper

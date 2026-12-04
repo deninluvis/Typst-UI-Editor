@@ -12,11 +12,11 @@ function PickerSelect({ label, options, onPick, render = (o) => o }) {
   )
 }
 
-export default function FormatBar({ onTool, labels, onTable, citeKeys, hasSources, onAddSources, onBibliography }) {
+export default function FormatBar({ onTool, labels, onTable, extraFonts = [], citeKeys, hasSources, onAddSources, onBibliography }) {
   const styleName = Object.fromEntries(BIB_STYLES)
   return (
     <div className="formatbar" role="toolbar" aria-label="Text formatting">
-      <PickerSelect label="Font" options={FONTS} onPick={(font) => onTool(textTool({ font }))} />
+      <PickerSelect label="Font" options={[...FONTS, ...extraFonts]} onPick={(font) => onTool(textTool({ font }))} />
       <PickerSelect label="Size" options={SIZES} render={(s) => `${s} pt`} onPick={(size) => onTool(textTool({ size }))} />
       <PickerSelect label="Colour" options={COLORS} onPick={(fill) => onTool(textTool({ fill }))} />
       {FORMAT_TOOLS.map((tool, i) => (
