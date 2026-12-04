@@ -6,7 +6,7 @@ export const DEFAULTS = {
   header: '', footer: '', numbering: '', headingNumbering: '',
   font: 'Libertinus Serif', size: 11, lang: 'en', hyphenate: false,
   justify: false, leading: 0.65, indent: 0, spacing: 1.2,
-  title: '', author: '', keywords: '',
+  title: '', author: '', keywords: '', equationNumbering: false,
 }
 
 const START = '// page-setup '
@@ -50,6 +50,7 @@ export function buildSetup(s) {
       c('spacing') && `spacing: ${s.spacing}em`,
     ]),
     setLine('heading', [c('headingNumbering') && `numbering: ${str(s.headingNumbering)}`]),
+    setLine('math.equation', [c('equationNumbering') && 'numbering: "(1)"']),
     setLine('document', [
       c('title') && `title: ${str(s.title)}`,
       c('author') && `author: ${str(s.author)}`,

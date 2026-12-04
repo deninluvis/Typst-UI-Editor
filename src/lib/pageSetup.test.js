@@ -57,3 +57,8 @@ test('minimal change keeps common prefix and suffix', () => {
   assert.deepEqual(minimalChange('abcXYZdef', 'abcQdef'), { from: 3, to: 6, insert: 'Q' })
   assert.deepEqual(minimalChange('same', 'same'), { from: 4, to: 4, insert: '' })
 })
+
+test('equation numbering line', () => {
+  assert.match(buildSetup(s({ equationNumbering: true })), /^#set math\.equation\(numbering: "\(1\)"\)$/m)
+  assert.equal(DEFAULTS.equationNumbering, false)
+})
