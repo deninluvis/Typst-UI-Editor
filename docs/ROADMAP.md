@@ -64,7 +64,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Layout boxes: `box`, `block`, `grid`, `stack`, `columns`, `place` (floating), `pad`, `align`
   - Transforms: rotate, scale, move
 
-- [ ] **8. Scripting & packages**
+- [x] **8. Scripting & packages** — done (Packages dialog, Scripting palette, autocomplete and hover help from a built-in list: typst.ts 0.7 has no language server)
   - Typst Universe package browser: search and insert `#import "@preview/…"`. The packages download online and are cached for offline use.
   - Snippets for `#let` variables and functions, `#set`/`#show` rules, `#for`/`#if`, `counter`, `state` and `context`
   - Autocomplete and hover help for functions in the editor, if typst.ts supports it (check at the start of the section)

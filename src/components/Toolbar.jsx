@@ -1,4 +1,4 @@
-import { Download, FolderOpen, FolderTree, Image, Shapes, LayoutTemplate, PanelLeft, Pi, Save, Settings2 } from 'lucide-react'
+import { Download, FolderOpen, FolderTree, Image, Shapes, Braces, Package, LayoutTemplate, PanelLeft, Pi, Save, Settings2 } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
 import { TEMPLATES } from '../data/templates.js'
 
@@ -12,7 +12,7 @@ export function IconButton({ title, icon: Icon, onClick }) {
   )
 }
 
-export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, mathOpen, onToggleMath, drawOpen, onToggleDraw, onImage, onDownload, onExport }) {
+export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport }) {
   return (
     <header className="topbar">
       <button className="tool" title="Documents" aria-label="Documents" aria-expanded={sidebarOpen} onClick={onToggleSidebar}>
@@ -48,6 +48,10 @@ export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, 
         <button className={`tool ${drawOpen ? 'on' : ''}`} title="Draw & layout" aria-label="Draw and layout" aria-pressed={drawOpen} onClick={onToggleDraw}>
           <Shapes {...ICON} />
         </button>
+        <button className={`tool ${scriptOpen ? 'on' : ''}`} title="Scripting" aria-label="Scripting" aria-pressed={scriptOpen} onClick={onToggleScript}>
+          <Braces {...ICON} />
+        </button>
+        <IconButton title="Packages" icon={Package} onClick={onPackages} />
         <IconButton title="Insert image" icon={Image} onClick={onImage} />
       </nav>
       <span className={`status ${status}`} role="status" title={status}>

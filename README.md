@@ -24,6 +24,9 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Export menu: PNG images (one per page, zipped when there are several), SVG, web page (.html with the pages as SVG), and Print (prints the PDF)
 - Sidebar tabs: Documents, Outline (click a heading to jump in the editor and the preview) and Pages (thumbnails)
 - Status bar: pages, words, characters and reading time
+- Packages dialog (box button): search Typst Universe and insert `#import "@preview/…"`. A package downloads the first time it is used and then works offline
+- Scripting palette (braces button): variables, functions, set/show rules, templates, if/for/while, counters, state, context, query, measure
+- Autocomplete after `#` (Typst functions and your own `#let` names) and hover help with each function's parameters
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
@@ -55,7 +58,8 @@ src/
     PageSetup.jsx         page & document setup dialog (section 2)
     MathPanel.jsx         math palette (section 3)
     FilesDialog.jsx       project files, other documents, zip export/import (section 6)
-    DrawPanel.jsx         draw & layout palette (section 7)
+    PalettePanel.jsx      tabbed snippet palette: draw & layout (section 7), scripting (section 8)
+    PackagesDialog.jsx    Typst Universe package browser (section 8)
     TableBuilder.jsx      table builder dialog (section 4)
     Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
     Sidebar.jsx           document list
@@ -70,6 +74,8 @@ src/
     math.js               where $…$ math is, and how palette items are inserted
     tables.js             table builder settings → Typst table / figure
     project.js            file kinds, insert snippets, font names, document paths, project .zip
+    complete.js           autocomplete and hover help
+    packages.js           package list: newest versions, search, import line
     pages.js              page boxes, PNG rendering, web page export, heading outline
     bib.js                citation keys in .bib/.yml files, the #bibliography call
     refs.js               finds the <labels> in a document
@@ -96,4 +102,4 @@ Planned features, one section per Claude session: see [docs/ROADMAP.md](docs/ROA
 ## Notes
 - The Typst compiler is a large download (~38 MB uncompressed), so the first load is slow. Enable gzip/brotli on your host.
 - Images, fonts and other project files are stored in the browser's localStorage (about 5 MB in total). Larger files still work until the page is reloaded; export a .zip to keep them.
-- Fonts are fetched from `cdn.jsdelivr.net` on first load, so an internet connection is needed.
+- Fonts are fetched from `cdn.jsdelivr.net` and packages from `packages.typst.org` the first time, so an internet connection is needed then.

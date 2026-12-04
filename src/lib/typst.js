@@ -1,4 +1,4 @@
-import { $typst, TypstSnippet } from '@myriaddreamin/typst-all-in-one.ts'
+import { $typst, FetchPackageRegistry, TypstSnippet } from '@myriaddreamin/typst-all-in-one.ts'
 
 // The compiler handles one job at a time, so every call waits for the previous one.
 let queue = Promise.resolve()
@@ -10,8 +10,44 @@ export const renderPdf = (source) => enqueue(() => $typst.pdf({ mainContent: sou
 // `bytes` may be a Promise; it is awaited inside the queue so later compiles see the file.
 export const addFile = (path, bytes) => enqueue(async () => $typst.mapShadow(path, await bytes))
 export const removeFile = (path) => enqueue(() => $typst.unmapShadow(path))
-// Uploaded fonts. Typst reads fonts once, when the compiler starts, so call this before anything else.
-export const preloadFonts = (list) => list.length && $typst.use(TypstSnippet.preloadFonts(list))
+// Packages (#import "@preview/…") are downloaded once and kept in the Cache API, so documents using them work offline.
+// The compiler downloads with synchronous requests, which a service worker never sees, so the cache lives here.
+const PACKAGE_CACHE = 'typst-packages'
+const packages = new Map() // tarball URL → bytes
+const download = FetchPackageRegistry.prototype.pullPackageData
+FetchPackageRegistry.prototype.pullPackageData = function (spec) {
+  const url = this.resolvePath(spec)
+  if (packages.has(url)) return packages.get(url)
+  let bytes
+  try {
+    bytes = download.call(this, spec)
+  } catch {
+    return undefined // offline: Typst reports the package as not found
+  }
+  if (bytes) {
+    packages.set(url, bytes)
+    globalThis.caches?.open(PACKAGE_CACHE).then((c) => c.put(url, new Response(bytes))).catch(() => {})
+  }
+  return bytes
+}
+
+let started = false
+// Call once, before anything else: Typst reads fonts and the package registry when the compiler starts.
+// `fonts`: uploaded font files as bytes.
+export function startCompiler(fonts) {
+  if (started) return
+  started = true
+  if (fonts.length) $typst.use(TypstSnippet.preloadFonts(fonts))
+  $typst.use(TypstSnippet.fetchPackageRegistry()) // explicit: any font provider switches the default registry off
+  enqueue(async () => {
+    try {
+      const cache = await caches.open(PACKAGE_CACHE)
+      for (const req of await cache.keys()) packages.set(req.url, new Uint8Array(await (await cache.match(req)).arrayBuffer()))
+    } catch {
+      // no Cache API (insecure context): packages are downloaded each session
+    }
+  })
+}
 
 // Appended to the document to record where each outline heading lands: [{ page, y }] with y in pt.
 const QUERY_SNIPPET =

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { basicSetup } from 'codemirror'
-import { EditorView, keymap } from '@codemirror/view'
+import { EditorView, hoverTooltip, keymap } from '@codemirror/view'
 import { EditorState, Prec } from '@codemirror/state'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
@@ -8,6 +8,26 @@ import { lintGutter, setDiagnostics } from '@codemirror/lint'
 import { typstSyntax } from '../lib/typstSyntax.js'
 import { toEditorDiagnostics } from '../lib/diagnostics.js'
 import { TOOLS } from '../data/tools.js'
+import { completionsAt, hoverAt } from '../lib/complete.js'
+
+const completeTypst = (ctx) => completionsAt(ctx.state.doc.toString(), ctx.pos)
+
+const typstHelp = [
+  // one function object: CodeMirror matches running completions to their source by identity
+  EditorState.languageData.of(() => [{ autocomplete: completeTypst }]),
+  hoverTooltip((view, pos) => {
+    const h = hoverAt(view.state.doc.toString(), pos)
+    if (!h) return null
+    return {
+      pos: h.from, end: h.to, above: true,
+      create: () => {
+        const dom = Object.assign(document.createElement('div'), { className: 'hover-help' })
+        dom.append(Object.assign(document.createElement('code'), { textContent: h.signature }), Object.assign(document.createElement('p'), { textContent: h.description }))
+        return { dom }
+      },
+    }
+  }),
+]
 
 const highlight = HighlightStyle.define([
   { tag: t.heading, color: 'var(--syn-heading)', fontWeight: '700' },
@@ -41,6 +61,7 @@ export default function SourceEditor({ viewRef, docId, value, diagnostics, onCha
         EditorView.lineWrapping,
         StreamLanguage.define(typstSyntax),
         syntaxHighlighting(highlight),
+        typstHelp,
         EditorView.contentAttributes.of({ 'aria-label': 'Typst source', spellcheck: 'true' }),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) handlers.current.onChange(u.state.doc.toString())

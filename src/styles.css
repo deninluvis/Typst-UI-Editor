@@ -193,7 +193,7 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .files-list .size { color: var(--muted); font-size: 12px; }
 .files-list .empty { color: var(--muted); }
 .kind { flex: none; width: 88px; padding: 2px 0; border-radius: 6px; background: var(--hover); font-size: 11px; font-weight: 600; text-align: center; }
-.draw-cell { font-size: 13px; font-family: inherit; }
+.palette-cell { font-size: 13px; font-family: inherit; }
 
 /* Sidebar tabs, outline, page thumbnails, stats */
 .sidebar-tabs { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 8px; }
@@ -212,3 +212,18 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .picker.export { margin-right: 8px; }
 .print-frame { position: fixed; width: 0; height: 0; border: 0; }
 @media (max-width: 760px) { .stats span:nth-child(n+3) { display: none; } }
+.hover-help { max-width: 420px; padding: 8px 10px; font-size: 13px; }
+.hover-help code { display: block; font-size: 12px; color: var(--accent); white-space: pre-wrap; }
+.hover-help p { margin: 4px 0 0; color: var(--text); }
+
+/* Packages */
+.packages { width: min(640px, 94vw); }
+.packages-search { display: block; width: calc(100% - 40px); margin: 14px 20px 0; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.packages-list { list-style: none; margin: 10px 20px 16px; padding: 0; max-height: 55vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+.packages-list li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; }
+.packages-list li + li { border-top: 1px solid var(--border); }
+.packages-list .info { flex: 1; min-width: 0; }
+.packages-list .info b { font-size: 13px; }
+.packages-list .info span { margin-left: 6px; font-size: 12px; color: var(--muted); }
+.packages-list .info p { margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.packages-note { margin: 10px 20px 0; font-size: 12px; color: var(--muted); }

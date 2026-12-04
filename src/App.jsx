@@ -10,10 +10,13 @@ import FilesDialog from './components/FilesDialog.jsx'
 import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip } from './lib/project.js'
 import { findLabels } from './lib/refs.js'
 import MathPanel from './components/MathPanel.jsx'
-import DrawPanel from './components/DrawPanel.jsx'
+import PalettePanel from './components/PalettePanel.jsx'
+import PackagesDialog from './components/PackagesDialog.jsx'
+import { DRAW_GROUPS } from './data/draw.js'
+import { SCRIPT_GROUPS } from './data/scripting.js'
 import { mathAt, mathTool, symbolTool } from './lib/math.js'
 import { DEFAULTS, applySetup, conflicts, minimalChange, readSetup } from './lib/pageSetup.js'
-import { addFile, preloadFonts, removeFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
+import { addFile, startCompiler, removeFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
 import { describe } from './lib/diagnostics.js'
 import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
@@ -58,6 +61,8 @@ export default function App() {
   const paths = docPaths(docs)
   const [mathOpen, setMathOpen] = useState(false)
   const [drawOpen, setDrawOpen] = useState(false)
+  const [scriptOpen, setScriptOpen] = useState(false)
+  const [packagesOpen, setPackagesOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
   const equation = mathOpen ? mathAt(source, cursor) : null
@@ -67,7 +72,7 @@ export default function App() {
 
   // Runs once, before the first compile is queued, so saved files are ready.
   useEffect(() => {
-    preloadFonts(Object.keys(families).map((p) => dataUrlBytes(files[p]))) // must come before the compiler starts
+    startCompiler(Object.keys(families).map((p) => dataUrlBytes(files[p])))
     for (const [path, url] of Object.entries(files)) addFile(path, dataUrlBytes(url))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -319,6 +324,9 @@ export default function App() {
         onToggleMath={() => setMathOpen((o) => !o)}
         drawOpen={drawOpen}
         onToggleDraw={() => setDrawOpen((o) => !o)}
+        scriptOpen={scriptOpen}
+        onToggleScript={() => setScriptOpen((o) => !o)}
+        onPackages={() => setPackagesOpen(true)}
         onImage={insertImage}
         onDownload={downloadPdf}
         onExport={exportAs}
@@ -333,7 +341,13 @@ export default function App() {
         onAddSources={addSources}
         onBibliography={insertBibliography}
       />
-      {drawOpen && <DrawPanel onTool={applyTool} onClose={() => setDrawOpen(false)} />}
+      {drawOpen && <PalettePanel label="Draw and layout" groups={DRAW_GROUPS} onTool={applyTool} onClose={() => setDrawOpen(false)} />}
+      {scriptOpen && <PalettePanel label="Scripting" groups={SCRIPT_GROUPS} onTool={applyTool} onClose={() => setScriptOpen(false)} />}
+      <PackagesDialog
+        open={packagesOpen}
+        onInsert={(line) => { setPackagesOpen(false); applyTool({ before: `${line}\n`, after: '', placeholder: '' }) }}
+        onClose={() => setPackagesOpen(false)}
+      />
       {mathOpen && (
         <MathPanel
           inside={!!equation}
