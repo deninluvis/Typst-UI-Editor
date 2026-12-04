@@ -24,3 +24,12 @@ export const queryHeadings = (source) =>
       return (await world.query({ selector: '<__headings>', field: 'value' }))[0]
     })
   })
+
+// Structured errors and warnings for the editor: [{ range: "line:col-line:col" (0-based), message, severity }].
+export const queryDiagnostics = (source) =>
+  enqueue(async () => {
+    const compiler = await $typst.getCompiler()
+    compiler.addSource('/diag.typ', source)
+    const result = await compiler.runWithWorld({ mainFilePath: '/diag.typ' }, (world) => world.compile({ diagnostics: 'full' }))
+    return result.diagnostics ?? []
+  })
