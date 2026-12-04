@@ -9,7 +9,7 @@ function pageClick(ev, onPageClick) {
   onPageClick(y, offsets)
 }
 
-export default function Preview({ svg, error, zoom, onZoom, words, onPageClick }) {
+export default function Preview({ svg, error, zoom, onZoom, stats, onPageClick }) {
   return (
     <section className="preview-pane">
       <div className="preview">
@@ -25,7 +25,12 @@ export default function Preview({ svg, error, zoom, onZoom, words, onPageClick }
           : !error && <p className="loading">Loading Typst…</p>}
       </div>
       <footer className="statusbar">
-        <span>{words} {words === 1 ? 'word' : 'words'}</span>
+        <span className="stats">
+          <span>{stats.pages} {stats.pages === 1 ? 'page' : 'pages'}</span>
+          <span>{stats.words} {stats.words === 1 ? 'word' : 'words'}</span>
+          <span>{stats.characters.toLocaleString()} characters</span>
+          <span>{stats.minutes} min read</span>
+        </span>
         <span className="zoom">
           <button className="tool" title="Zoom out" aria-label="Zoom out" onClick={() => onZoom(-10)} disabled={zoom <= 50}><ZoomOut size={15} /></button>
           <span>{zoom}%</span>

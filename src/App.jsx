@@ -17,7 +17,9 @@ import { addFile, preloadFonts, removeFile, queryDiagnostics, queryHeadings, ren
 import { describe } from './lib/diagnostics.js'
 import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
-import { wordCount } from './lib/stats.js'
+import { docStats } from './lib/stats.js'
+import { outlineOf, pageBoxes, rasterPage, standaloneHtml } from './lib/pages.js'
+import { zipSync } from 'fflate'
 import { bytesDataUrl, dataUrlBytes, dataUrlText, download, pickFile, readDataUrl } from './lib/files.js'
 import { bibKeys, bibliographyCall } from './lib/bib.js'
 import { docTitle, loadDocs, newDoc, removeDoc, saveDocs } from './lib/docs.js'
@@ -230,6 +232,54 @@ export default function App() {
   const insertBibliography = (style) =>
     applyTool({ before: `\n${bibliographyCall(sources, style)}\n`, after: '', placeholder: '' })
 
+  // Scrolls the preview so that `y` (pt from the top of the whole document) is near the top.
+  function scrollPreview(y) {
+    const el = document.querySelector('.preview')
+    const page = el?.querySelector('.pages svg')
+    if (!page) return
+    const scale = page.getBoundingClientRect().height / page.viewBox.baseVal.height
+    el.scrollTop += page.getBoundingClientRect().top - el.getBoundingClientRect().top + y * scale - 16
+  }
+
+  async function goToHeading(i) {
+    const view = viewRef.current
+    const line = view.state.doc.line(Math.min(outlineOf(source)[i].line, view.state.doc.lines))
+    view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true })
+    const h = (await queryHeadings(source).catch(() => []))[i]
+    if (h) scrollPreview(pageBoxes(svg)[h.page - 1].y + h.y)
+  }
+
+  async function exportAs(kind) {
+    if (kind === 'print') return printPdf()
+    if (!svg) return setError('Nothing to export yet: fix the errors first.')
+    if (kind === 'svg') return download(svg, fileName('svg'), 'image/svg+xml')
+    if (kind === 'html') return download(standaloneHtml(docTitle(source), svg), fileName('html'), 'text/html')
+    const boxes = pageBoxes(svg)
+    const pngs = await Promise.all(boxes.map((box) => rasterPage(svg, box, 2).then((b) => b.arrayBuffer()).then((b) => new Uint8Array(b))))
+    if (pngs.length === 1) return download(pngs[0], fileName('png'), 'image/png')
+    const base = fileName('png').replace(/\.png$/, '')
+    download(zipSync(Object.fromEntries(pngs.map((png, i) => [`${base}-${i + 1}.png`, png]))), `${base}-pages.zip`, 'application/zip')
+  }
+
+  // Prints the PDF through a hidden frame, so page breaks are Typst's own.
+  async function printPdf() {
+    try {
+      const url = URL.createObjectURL(new Blob([await renderPdf(source)], { type: 'application/pdf' }))
+      const frame = Object.assign(document.createElement('iframe'), { src: url, className: 'print-frame', title: 'Print' })
+      frame.onload = () => {
+        try {
+          frame.contentWindow.print()
+        } catch {
+          window.open(url) // the browser's PDF viewer has its own print button
+        }
+        setTimeout(() => { frame.remove(); URL.revokeObjectURL(url) }, 60000)
+      }
+      document.body.append(frame)
+    } catch (e) {
+      setError(String(e))
+    }
+  }
+
   async function downloadPdf() {
     try {
       download(await renderPdf(source), fileName('pdf'), 'application/pdf')
@@ -271,6 +321,7 @@ export default function App() {
         onToggleDraw={() => setDrawOpen((o) => !o)}
         onImage={insertImage}
         onDownload={downloadPdf}
+        onExport={exportAs}
       />
       <FormatBar
         onTool={applyTool}
@@ -332,6 +383,10 @@ export default function App() {
           }}
             onNew={() => addDocument('')}
             onDelete={deleteDocument}
+            outline={outlineOf(source)}
+            svg={svg}
+            onHeading={goToHeading}
+            onPage={(i) => scrollPreview(pageBoxes(svg)[i].y)}
           />
         )}
         <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
@@ -351,7 +406,7 @@ export default function App() {
             error={[saveError, error].filter(Boolean).join('\n\n')}
             zoom={zoom}
             onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
-            words={wordCount(source)}
+            stats={docStats(source, pageBoxes(svg).length)}
             onPageClick={jumpToSource}
           />
         </main>

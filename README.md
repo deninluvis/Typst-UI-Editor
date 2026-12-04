@@ -21,12 +21,15 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Bibliography: add `.bib` (BibTeX) or `.yml` (Hayagriva) sources, cite with the Cite picker (`@key`), and insert the reference list in APA, IEEE, Chicago, MLA, Harvard, Vancouver, Nature, ACS or Springer style
 - Project files dialog (folder-tree button): upload images, fonts (.ttf/.otf), data (CSV, JSON, YAML, TOML, XML), .bib and .typ files, insert each with one click (a CSV becomes a table), `#include` your other documents, and export or import the whole project as a .zip. Uploaded fonts appear in the Font picker after a reload
 - Draw & layout panel (shapes button): rectangle, square, circle, ellipse, lines, polygons, curves; RGB colours, gradients, dashed/dotted/thick strokes, striped fills; box, block, grids, stack, columns, floating placement, padding; rotate, scale, mirror, move, skew
+- Export menu: PNG images (one per page, zipped when there are several), SVG, web page (.html with the pages as SVG), and Print (prints the PDF)
+- Sidebar tabs: Documents, Outline (click a heading to jump in the editor and the preview) and Pages (thumbnails)
+- Status bar: pages, words, characters and reading time
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
 - Images are kept in the browser, so they survive a reload
 - Drag the divider (or focus it and use ← →) to resize the panes
-- Preview zoom (50–200%) and word count
+- Preview zoom (50–200%)
 - Shortcuts: `Ctrl/Cmd + B` bold, `Ctrl/Cmd + I` italic, `Ctrl/Cmd + S` save `.typ`
 - Autosave, light and dark mode, phone layout
 
@@ -67,6 +70,7 @@ src/
     math.js               where $…$ math is, and how palette items are inserted
     tables.js             table builder settings → Typst table / figure
     project.js            file kinds, insert snippets, font names, document paths, project .zip
+    pages.js              page boxes, PNG rendering, web page export, heading outline
     bib.js                citation keys in .bib/.yml files, the #bibliography call
     refs.js               finds the <labels> in a document
     diagnostics.js        Typst errors → editor underlines and "Line N: …" messages

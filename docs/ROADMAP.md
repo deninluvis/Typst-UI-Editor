@@ -69,7 +69,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Snippets for `#let` variables and functions, `#set`/`#show` rules, `#for`/`#if`, `counter`, `state` and `context`
   - Autocomplete and hover help for functions in the editor, if typst.ts supports it (check at the start of the section)
 
-- [ ] **9. Export & navigation**
+- [x] **9. Export & navigation** — done (Export menu, Outline and Pages tabs, stats). HTML is a web page of the SVG pages: typst.ts 0.7 does not return Typst's own HTML output
   - Export pages as PNG or SVG, and HTML (experimental in Typst)
   - Print
   - Page thumbnails sidebar and an outline of headings to jump between

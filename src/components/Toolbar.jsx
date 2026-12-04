@@ -12,7 +12,7 @@ export function IconButton({ title, icon: Icon, onClick }) {
   )
 }
 
-export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, mathOpen, onToggleMath, drawOpen, onToggleDraw, onImage, onDownload }) {
+export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, mathOpen, onToggleMath, drawOpen, onToggleDraw, onImage, onDownload, onExport }) {
   return (
     <header className="topbar">
       <button className="tool" title="Documents" aria-label="Documents" aria-expanded={sidebarOpen} onClick={onToggleSidebar}>
@@ -54,6 +54,13 @@ export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, 
         <span className="dot" />
         <span className="status-text">{{ saved: 'Saved', compiling: 'Compiling…', error: 'Error', unsaved: 'Not saved' }[status]}</span>
       </span>
+      <select className="picker export" aria-label="Export" title="Export as image, SVG, web page, or print" value="" onChange={(e) => onExport(e.target.value)}>
+        <option value="" disabled>Export</option>
+        <option value="png">PNG images</option>
+        <option value="svg">SVG</option>
+        <option value="html">Web page (.html)</option>
+        <option value="print">Print…</option>
+      </select>
       <button className="primary" onClick={onDownload}>
         <Download {...ICON} />
         <span><span className="long">Download </span>PDF</span>
