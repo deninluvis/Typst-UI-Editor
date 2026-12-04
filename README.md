@@ -4,12 +4,15 @@ A browser-based document editor for [Typst](https://typst.app). Write Typst on t
 
 ![Screenshot](docs/screenshot.png)
 
+Dark mode follows your system setting, and on phones the editor sits above the preview.
+
 ## Features
 - Live preview while you type
 - Toolbar: bold, italic, headings, lists, inline/block math, code, link, table, page break
 - Shortcuts: `Ctrl/Cmd + B`, `Ctrl/Cmd + I`
 - Download PDF
 - Autosave in the browser (localStorage)
+- Light and dark mode, phone layout
 
 ## Run locally
 1. Install [Node.js](https://nodejs.org) 20 or newer.
