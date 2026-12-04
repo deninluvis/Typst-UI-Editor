@@ -55,5 +55,12 @@ export const CONTENTS = {
   'List of tables': '\n#outline(title: [List of Tables], target: figure.where(kind: table))\n',
 }
 
+// Bibliography styles built into Typst: [style name, label].
+export const BIB_STYLES = [
+  ['apa', 'APA'], ['ieee', 'IEEE'], ['chicago-author-date', 'Chicago (author-date)'], ['chicago-notes', 'Chicago (notes)'],
+  ['mla', 'MLA'], ['harvard-cite-them-right', 'Harvard'], ['vancouver', 'Vancouver'], ['nature', 'Nature'],
+  ['american-chemical-society', 'ACS'], ['springer-basic-author-date', 'Springer'],
+]
+
 export const insertTool = (text) => ({ before: text, after: '', placeholder: '' })
 export const labelTool = { before: ' <', after: '>', placeholder: 'label' }

@@ -18,6 +18,7 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Math palette (π button): templates (fraction, roots, powers, sum, integral, limit, matrix, vector, cases, binomial, accents, aligned lines) and symbols (Greek, operators, relations, arrows, sets & logic), equation numbering, and a live preview of the equation under the cursor
 - Table builder (table button in the format bar): rows, columns, header row, merged cells, borders, header colour, alignment, caption and label
 - Figures (image, table, code) with captions; label button (`<label>`), a Reference picker listing every label (`@label`), and Contents: table of contents, list of figures, list of tables
+- Bibliography: add `.bib` (BibTeX) or `.yml` (Hayagriva) sources, cite with the Cite picker (`@key`), and insert the reference list in APA, IEEE, Chicago, MLA, Harvard, Vancouver, Nature, ACS or Springer style
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
@@ -61,6 +62,7 @@ src/
     pageSetup.js          dialog settings ⇄ the managed #set block
     math.js               where $…$ math is, and how palette items are inserted
     tables.js             table builder settings → Typst table / figure
+    bib.js                citation keys in .bib/.yml files, the #bibliography call
     refs.js               finds the <labels> in a document
     diagnostics.js        Typst errors → editor underlines and "Line N: …" messages
     wrap.js               puts toolbar markup around the selected text

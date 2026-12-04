@@ -1,6 +1,6 @@
-import { Table, Tag } from 'lucide-react'
+import { BookPlus, Table, Tag } from 'lucide-react'
 import { IconButton } from './Toolbar.jsx'
-import { CODE_LANGS, COLORS, CONTENTS, FIGURES, FONTS, FORMAT_TOOLS, SIZES, codeBlockTool, insertTool, labelTool, textTool } from '../data/format.js'
+import { BIB_STYLES, CODE_LANGS, COLORS, CONTENTS, FIGURES, FONTS, FORMAT_TOOLS, SIZES, codeBlockTool, insertTool, labelTool, textTool } from '../data/format.js'
 
 // A select that applies its choice once and then shows its label again.
 function PickerSelect({ label, options, onPick, render = (o) => o }) {
@@ -12,7 +12,8 @@ function PickerSelect({ label, options, onPick, render = (o) => o }) {
   )
 }
 
-export default function FormatBar({ onTool, labels, onTable }) {
+export default function FormatBar({ onTool, labels, onTable, citeKeys, hasSources, onAddSources, onBibliography }) {
+  const styleName = Object.fromEntries(BIB_STYLES)
   return (
     <div className="formatbar" role="toolbar" aria-label="Text formatting">
       <PickerSelect label="Font" options={FONTS} onPick={(font) => onTool(textTool({ font }))} />
@@ -32,6 +33,10 @@ export default function FormatBar({ onTool, labels, onTable }) {
       <IconButton title="Add label" icon={Tag} onClick={() => onTool(labelTool)} />
       <PickerSelect label={labels.length ? 'Reference' : 'No labels yet'} options={labels} render={(l) => `@${l}`} onPick={(l) => onTool(insertTool(`@${l}`))} />
       <PickerSelect label="Contents" options={Object.keys(CONTENTS)} onPick={(k) => onTool(insertTool(CONTENTS[k]))} />
+      <span className="divider" />
+      <IconButton title="Add sources (.bib or .yml)" icon={BookPlus} onClick={onAddSources} />
+      <PickerSelect label={citeKeys.length ? 'Cite' : 'No sources yet'} options={citeKeys} render={(k) => `@${k}`} onPick={(k) => onTool(insertTool(`@${k}`))} />
+      {hasSources && <PickerSelect label="Bibliography" options={BIB_STYLES.map(([s]) => s)} render={(s) => styleName[s]} onPick={onBibliography} />}
     </div>
   )
 }

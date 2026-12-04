@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Toolbar from './components/Toolbar.jsx'
 import SourceEditor from './components/SourceEditor.jsx'
 import Preview from './components/Preview.jsx'
@@ -15,12 +15,12 @@ import { describe } from './lib/diagnostics.js'
 import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
 import { wordCount } from './lib/stats.js'
-import { download, pickFile } from './lib/files.js'
+import { dataUrlBytes, dataUrlText, download, pickFile, readDataUrl } from './lib/files.js'
+import { bibKeys, bibliographyCall } from './lib/bib.js'
 import { docTitle, loadDocs, newDoc, removeDoc, saveDocs } from './lib/docs.js'
 import { TEMPLATES } from './data/templates.js'
 
 const WELCOME = TEMPLATES.find((t) => t.name === 'welcome').text
-const dataUrlToBytes = (url) => fetch(url).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b))
 
 export default function App() {
   const [{ docs, currentId }, setStore] = useState(() => loadDocs(localStorage, WELCOME))
@@ -28,8 +28,14 @@ export default function App() {
   const setSource = (text) =>
     setStore((s) => ({ ...s, docs: s.docs.map((d) => (d.id === s.currentId ? { ...d, text, updated: Date.now() } : d)) }))
   const [sidebarOpen, setSidebarOpen] = useState(() => matchMedia('(min-width: 761px)').matches)
-  // Images are kept as data URLs so they survive a reload: { "/images/cat.png": "data:…" }
-  const [images, setImages] = useState(() => JSON.parse(localStorage.getItem('images') ?? '{}'))
+  // Project files (images, sources, fonts, data) as data URLs so they survive a reload: { "/images/cat.png": "data:…" }.
+  // The storage key is still 'images' from when only images were kept.
+  const [files, setFiles] = useState(() => JSON.parse(localStorage.getItem('images') ?? '{}'))
+  const sources = Object.keys(files).filter((p) => /\.(bib|ya?ml)$/i.test(p) && !p.startsWith('/data/'))
+  const citeKeys = useMemo(
+    () => [...new Set(sources.flatMap((p) => bibKeys(dataUrlText(files[p]), p.endsWith('.bib') ? 'bib' : 'yml')))],
+    [files], // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
   const [diagnostics, setDiagnostics] = useState([])
@@ -46,9 +52,9 @@ export default function App() {
   const viewRef = useRef(null)
   const panesRef = useRef(null)
 
-  // Runs once, before the first compile is queued, so saved images are ready.
+  // Runs once, before the first compile is queued, so saved files are ready.
   useEffect(() => {
-    for (const [path, url] of Object.entries(images)) addFile(path, dataUrlToBytes(url))
+    for (const [path, url] of Object.entries(files)) addFile(path, dataUrlBytes(url))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -74,7 +80,7 @@ export default function App() {
       saveDocs(localStorage, docs, currentId)
       setSaveError('')
     } catch {
-      setSaveError('Browser storage is full: recent changes are not saved. Save a .typ file, then delete documents or images you no longer need.')
+      setSaveError('Browser storage is full: recent changes are not saved. Save a .typ file, then delete documents or files you no longer need.')
     }
   }, [docs, currentId])
   useEffect(() => {
@@ -158,24 +164,32 @@ export default function App() {
   const fileName = (ext) => `${docTitle(source).replace(/[^\p{L}\p{N}-]+/gu, '_')}.${ext}`
   const saveFile = () => download(source, fileName('typ'), 'text/plain')
 
-  async function insertImage() {
-    const file = await pickFile('image/png,image/jpeg,image/gif,image/svg+xml')
-    const path = `/images/${file.name.replace(/[^\w.-]/g, '_')}`
-    addFile(path, file.arrayBuffer().then((b) => new Uint8Array(b)))
-    const url = await new Promise((resolve) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result)
-      reader.readAsDataURL(file)
-    })
-    const next = { ...images, [path]: url }
-    setImages(next)
+  // Adds files to the project at `${folder}<name>` and keeps them for the next visit. Returns the paths.
+  async function storeFiles(list, folder = '/') {
+    const added = {}
+    for (const file of list) {
+      const path = folder + file.name.replace(/[^\w.-]/g, '_')
+      added[path] = await readDataUrl(file)
+      addFile(path, dataUrlBytes(added[path]))
+    }
+    const next = { ...files, ...added }
+    setFiles(next)
     try {
       localStorage.setItem('images', JSON.stringify(next))
     } catch {
-      setError('Image added, but it is too large to keep after a reload (browser storage is full).')
+      setError('File added, but it is too large to keep after a reload (browser storage is full).')
     }
+    return Object.keys(added)
+  }
+
+  async function insertImage() {
+    const [path] = await storeFiles([await pickFile('image/png,image/jpeg,image/gif,image/svg+xml')], '/images/')
     applyTool({ before: `\n#image("${path}", width: 80%)\n`, after: '', placeholder: '' })
   }
+
+  const addSources = async () => storeFiles([await pickFile('.bib,.yml,.yaml')])
+  const insertBibliography = (style) =>
+    applyTool({ before: `\n${bibliographyCall(sources, style)}\n`, after: '', placeholder: '' })
 
   async function downloadPdf() {
     try {
@@ -216,7 +230,15 @@ export default function App() {
         onImage={insertImage}
         onDownload={downloadPdf}
       />
-      <FormatBar onTool={applyTool} labels={findLabels(source)} onTable={() => setTableOpen(true)} />
+      <FormatBar
+        onTool={applyTool}
+        labels={findLabels(source)}
+        onTable={() => setTableOpen(true)}
+        citeKeys={citeKeys}
+        hasSources={sources.length > 0}
+        onAddSources={addSources}
+        onBibliography={insertBibliography}
+      />
       {mathOpen && (
         <MathPanel
           inside={!!equation}

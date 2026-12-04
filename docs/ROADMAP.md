@@ -47,7 +47,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Labels (`<name>`) and a reference picker (`@name`) listing every label in the document
   - Table of contents (`#outline`), list of figures and list of tables
 
-- [ ] **5. Bibliography & citations**
+- [x] **5. Bibliography & citations** — done (Add sources, Cite and Bibliography pickers)
   - Upload `.bib` (BibTeX) or `.yml` (Hayagriva) files
   - Citation picker that searches your sources and inserts `@key`
   - Bibliography style picker (APA, IEEE, Chicago, MLA, …) and where the list is placed
