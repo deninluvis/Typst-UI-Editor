@@ -8,14 +8,21 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 
 ## Features
 - Live preview while you type, with a status dot: green = saved, amber = compiling, red = error
+- Syntax highlighting, line numbers, search (`Ctrl/Cmd + F`) and undo in the editor (CodeMirror)
+- Several documents in a sidebar; templates and opened files become new documents
+- Click anywhere in the preview to jump to that section's heading in the source
+- Install as an app (browser menu → *Install app*) and work offline
 - Toolbar: bold, italic, code, headings, lists, inline/block math, link, table, page break, image
 - Templates: blank, welcome, letter, report, CV, paper
-- Open and save `.typ` files; download PDF
+- Open and save `.typ` files; download PDF (named after the document's title)
 - Images are kept in the browser, so they survive a reload
 - Drag the divider (or focus it and use ← →) to resize the panes
 - Preview zoom (50–200%) and word count
 - Shortcuts: `Ctrl/Cmd + B` bold, `Ctrl/Cmd + I` italic, `Ctrl/Cmd + S` save `.typ`
 - Autosave, light and dark mode, phone layout
+
+## Install as an app
+Open the editor in Chrome, Edge or Safari and choose *Install app* (or *Add to Home Screen* on phones). After the first visit everything, including fonts, is cached, so it works offline.
 
 ## Run locally
 1. Install [Node.js](https://nodejs.org) 20 or newer.
@@ -32,11 +39,15 @@ src/
   App.jsx                 app state: document, images, preview, layout
   styles.css              all styles
   components/
-    Toolbar.jsx           top bar: templates, open/save, formatting, status, PDF
-    SourceEditor.jsx      text area + keyboard shortcuts
-    Preview.jsx           rendered pages, errors, word count, zoom
+    Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
+    Sidebar.jsx           document list
+    SourceEditor.jsx      CodeMirror editor + keyboard shortcuts
+    Preview.jsx           rendered pages, click-to-jump, errors, word count, zoom
   lib/
-    typst.js              Typst compiler (preview, PDF, image files)
+    typst.js              Typst compiler (preview, PDF, image files, heading positions)
+    typstSyntax.js        Typst syntax highlighting rules
+    docs.js               document list storage (+ migration from the single-document version)
+    jump.js               maps a preview click to a source line
     wrap.js               puts toolbar markup around the selected text
     stats.js              word count
     files.js              download a file / open the file picker
@@ -45,7 +56,8 @@ src/
     tools.js              formatting buttons
     templates.js          loads every file in templates/
     templates/*.typ       document templates (number prefix = menu order)
-docs/                     screenshots
+public/                   app icon, manifest.webmanifest, sw.js (offline cache)
+docs/                     screenshots, plans
 ```
 
 To add a toolbar button, add one entry to `src/data/tools.js`. To add a template, drop a `.typ` file into `src/data/templates/`.
