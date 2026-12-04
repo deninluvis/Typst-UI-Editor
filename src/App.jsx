@@ -4,6 +4,8 @@ import SourceEditor from './components/SourceEditor.jsx'
 import Preview from './components/Preview.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import FormatBar from './components/FormatBar.jsx'
+import PageSetup from './components/PageSetup.jsx'
+import { DEFAULTS, applySetup, conflicts, minimalChange, readSetup } from './lib/pageSetup.js'
 import { addFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
 import { describe } from './lib/diagnostics.js'
 import { headingIndexAt, headingLine } from './lib/jump.js'
@@ -30,6 +32,7 @@ export default function App() {
   const [saveError, setSaveError] = useState('') // kept apart from compile errors so a good compile cannot hide it
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
+  const [setupOpen, setSetupOpen] = useState(false)
   const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
   const viewRef = useRef(null)
   const panesRef = useRef(null)
@@ -97,6 +100,13 @@ export default function App() {
     const line = view.state.doc.line(Math.min(headingLine(source, headingIndexAt(headings, pageOffsets, clickY)), view.state.doc.lines))
     view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true })
     view.focus()
+  }
+
+  // Rewrites the managed #set block through the editor, so the change can be undone.
+  function changeSetup(settings) {
+    const view = viewRef.current
+    const doc = view.state.doc.toString()
+    view.dispatch({ changes: minimalChange(doc, applySetup(doc, settings ?? DEFAULTS)) })
   }
 
   function addDocument(text) {
@@ -171,10 +181,18 @@ export default function App() {
         onTemplate={(t) => addDocument(t.text)}
         onOpen={openFile}
         onSave={saveFile}
+        onPageSetup={() => setSetupOpen(true)}
         onImage={insertImage}
         onDownload={downloadPdf}
       />
       <FormatBar onTool={applyTool} />
+      <PageSetup
+        open={setupOpen}
+        settings={readSetup(source)}
+        conflicts={conflicts(source)}
+        onChange={changeSetup}
+        onClose={() => setSetupOpen(false)}
+      />
       <div className="body">
         {sidebarOpen && (
           <Sidebar

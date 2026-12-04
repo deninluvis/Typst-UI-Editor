@@ -26,7 +26,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Spacing helpers (`#v`, `#h`)
   - Errors shown at the right line in the editor (red underline plus the message on hover)
 
-- [ ] **2. Page & document setup** (a settings panel that writes the `#set` lines at the top)
+- [x] **2. Page & document setup** — done (Page setup dialog) (a settings panel that writes the `#set` lines at the top)
   - Paper size, orientation, margins, columns, page background colour
   - Header, footer, page numbering style
   - Heading numbering (`1.`, `1.1`, `I.`, …)

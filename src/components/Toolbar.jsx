@@ -1,4 +1,4 @@
-import { Download, FolderOpen, Image, LayoutTemplate, PanelLeft, Save } from 'lucide-react'
+import { Download, FolderOpen, Image, LayoutTemplate, PanelLeft, Save, Settings2 } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
 import { TEMPLATES } from '../data/templates.js'
 
@@ -12,7 +12,7 @@ export function IconButton({ title, icon: Icon, onClick }) {
   )
 }
 
-export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onImage, onDownload }) {
+export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onImage, onDownload }) {
   return (
     <header className="topbar">
       <button className="tool" title="Documents" aria-label="Documents" aria-expanded={sidebarOpen} onClick={onToggleSidebar}>
@@ -33,6 +33,7 @@ export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, 
         </label>
         <IconButton title="Open .typ file" icon={FolderOpen} onClick={onOpen} />
         <IconButton title="Save .typ file (Ctrl+S)" icon={Save} onClick={onSave} />
+        <IconButton title="Page setup" icon={Settings2} onClick={onPageSetup} />
         <span className="divider" />
         {TOOLS.map((tool, i) => (
           <span key={tool.title} className="tool-wrap">

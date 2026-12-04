@@ -92,6 +92,9 @@ export function minimalChange(a, b) {
   while (start < a.length && start < b.length && a[start] === b[start]) start++
   let endA = a.length
   let endB = b.length
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) endA--, endB--
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA--
+    endB--
+  }
   return { from: start, to: endA, insert: b.slice(start, endB) }
 }
