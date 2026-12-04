@@ -24,6 +24,7 @@ export default function App() {
   const [images, setImages] = useState(() => JSON.parse(localStorage.getItem('images') ?? '{}'))
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
+  const [saveError, setSaveError] = useState('') // kept apart from compile errors so a good compile cannot hide it
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
   const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
@@ -49,11 +50,18 @@ export default function App() {
   useEffect(() => {
     try {
       saveDocs(localStorage, docs, currentId)
+      setSaveError('')
     } catch {
-      setError('Browser storage is full: recent changes are not saved. Save a .typ file, then delete documents or images you no longer need.')
+      setSaveError('Browser storage is full: recent changes are not saved. Save a .typ file, then delete documents or images you no longer need.')
     }
   }, [docs, currentId])
-  useEffect(() => localStorage.setItem('split', split), [split])
+  useEffect(() => {
+    try {
+      localStorage.setItem('split', split)
+    } catch {
+      // layout preference only; losing it is harmless
+    }
+  }, [split])
 
   function applyTool(tool) {
     const view = viewRef.current
@@ -146,7 +154,7 @@ export default function App() {
   return (
     <div className="app">
       <Toolbar
-        status={status}
+        status={saveError ? 'unsaved' : status}
         onTool={applyTool}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
@@ -183,7 +191,7 @@ export default function App() {
           />
           <Preview
             svg={svg}
-            error={error}
+            error={[saveError, error].filter(Boolean).join('\n\n')}
             zoom={zoom}
             onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
             words={wordCount(source)}

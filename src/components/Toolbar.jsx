@@ -44,7 +44,7 @@ export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, 
       </nav>
       <span className={`status ${status}`} role="status" title={status}>
         <span className="dot" />
-        <span className="status-text">{{ saved: 'Saved', compiling: 'Compiling…', error: 'Error' }[status]}</span>
+        <span className="status-text">{{ saved: 'Saved', compiling: 'Compiling…', error: 'Error', unsaved: 'Not saved' }[status]}</span>
       </span>
       <button className="primary" onClick={onDownload}>
         <Download {...ICON} />

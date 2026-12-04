@@ -51,8 +51,7 @@ export default function SourceEditor({ viewRef, docId, value, onChange, onTool, 
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const view = viewRef.current
-    if (view && view.state.doc.toString() !== value) view.setState(createState(value))
+    viewRef.current?.setState(createState(value)) // always: two docs can have the same text but not the same undo history
   }, [docId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div className="editor" ref={hostRef} />
