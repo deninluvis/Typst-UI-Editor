@@ -5,6 +5,8 @@ import Preview from './components/Preview.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import FormatBar from './components/FormatBar.jsx'
 import PageSetup from './components/PageSetup.jsx'
+import MathPanel from './components/MathPanel.jsx'
+import { mathAt, mathTool, symbolTool } from './lib/math.js'
 import { DEFAULTS, applySetup, conflicts, minimalChange, readSetup } from './lib/pageSetup.js'
 import { addFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
 import { describe } from './lib/diagnostics.js'
@@ -33,6 +35,10 @@ export default function App() {
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
   const [setupOpen, setSetupOpen] = useState(false)
+  const [mathOpen, setMathOpen] = useState(false)
+  const [cursor, setCursor] = useState(0)
+  const [eqSvg, setEqSvg] = useState('')
+  const equation = mathOpen ? mathAt(source, cursor) : null
   const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
   const viewRef = useRef(null)
   const panesRef = useRef(null)
@@ -100,6 +106,26 @@ export default function App() {
     const line = view.state.doc.line(Math.min(headingLine(source, headingIndexAt(headings, pageOffsets, clickY)), view.state.doc.lines))
     view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true })
     view.focus()
+  }
+
+  // Live preview of the equation under the cursor while the math palette is open.
+  useEffect(() => {
+    setEqSvg('')
+    if (!equation) return
+    let live = true
+    const t = setTimeout(() => {
+      renderSvg('#set page(width: auto, height: auto, margin: 8pt)\n#set text(size: 16pt)\n$' + equation.body + '$')
+        .then((out) => live && setEqSvg(out), () => {})
+    }, 250)
+    return () => { clearTimeout(t); live = false }
+  }, [equation?.body]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Math palette items: decided from the live editor state, so the cursor position is exact.
+  function insertMath(makeTool) {
+    const { state } = viewRef.current
+    const pos = state.selection.main.from
+    const text = state.doc.toString()
+    applyTool(makeTool(mathAt(text, pos) !== null, text[pos - 1]))
   }
 
   // Rewrites the managed #set block through the editor, so the change can be undone.
@@ -182,10 +208,23 @@ export default function App() {
         onOpen={openFile}
         onSave={saveFile}
         onPageSetup={() => setSetupOpen(true)}
+        mathOpen={mathOpen}
+        onToggleMath={() => setMathOpen((o) => !o)}
         onImage={insertImage}
         onDownload={downloadPdf}
       />
       <FormatBar onTool={applyTool} />
+      {mathOpen && (
+        <MathPanel
+          inside={!!equation}
+          previewSvg={eqSvg}
+          numbering={readSetup(source).equationNumbering}
+          onTemplate={(tool) => insertMath((inside) => mathTool(tool, inside))}
+          onSymbol={(name) => insertMath((inside, prev) => symbolTool(name, inside, prev))}
+          onNumbering={(on) => changeSetup({ ...readSetup(source), equationNumbering: on })}
+          onClose={() => setMathOpen(false)}
+        />
+      )}
       <PageSetup
         open={setupOpen}
         settings={readSetup(source)}
@@ -207,7 +246,7 @@ export default function App() {
           />
         )}
         <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
-          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} onChange={setSource} onTool={applyTool} onSave={saveFile} />
+          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={saveFile} />
           <div
             className="resizer"
             role="separator"

@@ -34,7 +34,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Language and hyphenation
   - Document title, author and keywords (stored in the PDF)
 
-- [ ] **3. Math**
+- [x] **3. Math** — done (π math palette)
   - Symbol palette: Greek letters, operators, arrows, relations, sets
   - Insert templates: fraction, root, power and index, sum, integral, limit, matrix, vector, cases, binomial
   - Accents and alignment (`&`, `\`)

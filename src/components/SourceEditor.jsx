@@ -22,10 +22,10 @@ const highlight = HighlightStyle.define([
 ])
 
 // `viewRef.current` is the CodeMirror EditorView. A new `docId` loads `value` with a fresh undo history.
-export default function SourceEditor({ viewRef, docId, value, diagnostics, onChange, onTool, onSave }) {
+export default function SourceEditor({ viewRef, docId, value, diagnostics, onChange, onCursor, onTool, onSave }) {
   const hostRef = useRef(null)
   const handlers = useRef({}) // latest callbacks, read by the editor's long-lived listeners
-  handlers.current = { onChange, onTool, onSave }
+  handlers.current = { onChange, onCursor, onTool, onSave }
 
   function createState(doc) {
     const run = (fn) => () => (fn(), true)
@@ -42,7 +42,10 @@ export default function SourceEditor({ viewRef, docId, value, diagnostics, onCha
         StreamLanguage.define(typstSyntax),
         syntaxHighlighting(highlight),
         EditorView.contentAttributes.of({ 'aria-label': 'Typst source', spellcheck: 'true' }),
-        EditorView.updateListener.of((u) => u.docChanged && handlers.current.onChange(u.state.doc.toString())),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged) handlers.current.onChange(u.state.doc.toString())
+          if (u.docChanged || u.selectionSet) handlers.current.onCursor?.(u.state.selection.main.head)
+        }),
       ],
     })
   }

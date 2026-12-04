@@ -153,3 +153,20 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .link { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; }
 @media (prefers-color-scheme: dark) { .setup-warning { background: #3a2a07; color: #fcd34d; } }
 @media (max-width: 760px) { .setup { margin: auto; } .setup-grid { grid-template-columns: 1fr; } }
+
+/* Math palette */
+.tool.on { background: var(--hover); color: var(--accent); }
+.math-panel { border-bottom: 1px solid var(--border); background: var(--surface); }
+.math-tabs { display: flex; align-items: center; gap: 2px; padding: 6px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.math-tabs [role=tab] { flex: none; padding: 6px 12px; border: 0; border-radius: 8px 8px 0 0; background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+.math-tabs [role=tab].active { background: var(--bg); color: var(--text); font-weight: 600; }
+.math-number { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; padding-right: 6px; }
+.math-body { display: flex; gap: 12px; padding: 10px 12px; background: var(--bg); }
+.math-grid { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; max-height: 92px; overflow-y: auto; }
+.math-cell { min-width: 36px; height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: 18px 'STIX Two Math', 'Cambria Math', serif; cursor: pointer; }
+.math-cell.wide { font-size: 15px; }
+.math-cell:hover { background: var(--hover); border-color: var(--accent); }
+.math-preview { flex: none; width: 260px; height: 92px; display: grid; place-items: center; overflow: hidden; border: 1px dashed var(--border); border-radius: 8px; background: #fff; }
+.math-preview p { margin: 0 12px; font-size: 12px; color: #6b7280; text-align: center; }
+.math-preview svg { max-width: 250px; max-height: 84px; width: auto; height: auto; }
+@media (max-width: 760px) { .math-preview { display: none; } }

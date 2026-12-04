@@ -1,4 +1,4 @@
-import { Download, FolderOpen, Image, LayoutTemplate, PanelLeft, Save, Settings2 } from 'lucide-react'
+import { Download, FolderOpen, Image, LayoutTemplate, PanelLeft, Pi, Save, Settings2 } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
 import { TEMPLATES } from '../data/templates.js'
 
@@ -12,7 +12,7 @@ export function IconButton({ title, icon: Icon, onClick }) {
   )
 }
 
-export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onImage, onDownload }) {
+export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, mathOpen, onToggleMath, onImage, onDownload }) {
   return (
     <header className="topbar">
       <button className="tool" title="Documents" aria-label="Documents" aria-expanded={sidebarOpen} onClick={onToggleSidebar}>
@@ -41,6 +41,9 @@ export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, 
             <IconButton title={tool.title} icon={tool.icon} onClick={() => onTool(tool)} />
           </span>
         ))}
+        <button className={`tool ${mathOpen ? 'on' : ''}`} title="Math palette" aria-label="Math palette" aria-pressed={mathOpen} onClick={onToggleMath}>
+          <Pi {...ICON} />
+        </button>
         <IconButton title="Insert image" icon={Image} onClick={onImage} />
       </nav>
       <span className={`status ${status}`} role="status" title={status}>
