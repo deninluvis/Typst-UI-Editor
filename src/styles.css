@@ -193,3 +193,4 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .files-list .size { color: var(--muted); font-size: 12px; }
 .files-list .empty { color: var(--muted); }
 .kind { flex: none; width: 88px; padding: 2px 0; border-radius: 6px; background: var(--hover); font-size: 11px; font-weight: 600; text-align: center; }
+.draw-cell { font-size: 13px; font-family: inherit; }

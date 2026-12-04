@@ -20,6 +20,7 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Figures (image, table, code) with captions; label button (`<label>`), a Reference picker listing every label (`@label`), and Contents: table of contents, list of figures, list of tables
 - Bibliography: add `.bib` (BibTeX) or `.yml` (Hayagriva) sources, cite with the Cite picker (`@key`), and insert the reference list in APA, IEEE, Chicago, MLA, Harvard, Vancouver, Nature, ACS or Springer style
 - Project files dialog (folder-tree button): upload images, fonts (.ttf/.otf), data (CSV, JSON, YAML, TOML, XML), .bib and .typ files, insert each with one click (a CSV becomes a table), `#include` your other documents, and export or import the whole project as a .zip. Uploaded fonts appear in the Font picker after a reload
+- Draw & layout panel (shapes button): rectangle, square, circle, ellipse, lines, polygons, curves; RGB colours, gradients, dashed/dotted/thick strokes, striped fills; box, block, grids, stack, columns, floating placement, padding; rotate, scale, mirror, move, skew
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
@@ -51,6 +52,7 @@ src/
     PageSetup.jsx         page & document setup dialog (section 2)
     MathPanel.jsx         math palette (section 3)
     FilesDialog.jsx       project files, other documents, zip export/import (section 6)
+    DrawPanel.jsx         draw & layout palette (section 7)
     TableBuilder.jsx      table builder dialog (section 4)
     Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
     Sidebar.jsx           document list

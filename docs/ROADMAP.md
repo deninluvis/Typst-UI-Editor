@@ -58,7 +58,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Data files: CSV, JSON, YAML, TOML and XML, with a "CSV → table" helper
   - Export or import a whole project as a `.zip`
 
-- [ ] **7. Drawing, colours & layout**
+- [x] **7. Drawing, colours & layout** — done (Draw & layout panel)
   - Shapes: rectangle, square, circle, ellipse, line, polygon, curve
   - Colours, gradients, strokes (dashed, thickness) and fill patterns
   - Layout boxes: `box`, `block`, `grid`, `stack`, `columns`, `place` (floating), `pad`, `align`

@@ -10,6 +10,7 @@ import FilesDialog from './components/FilesDialog.jsx'
 import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip } from './lib/project.js'
 import { findLabels } from './lib/refs.js'
 import MathPanel from './components/MathPanel.jsx'
+import DrawPanel from './components/DrawPanel.jsx'
 import { mathAt, mathTool, symbolTool } from './lib/math.js'
 import { DEFAULTS, applySetup, conflicts, minimalChange, readSetup } from './lib/pageSetup.js'
 import { addFile, preloadFonts, removeFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
@@ -54,6 +55,7 @@ export default function App() {
   )
   const paths = docPaths(docs)
   const [mathOpen, setMathOpen] = useState(false)
+  const [drawOpen, setDrawOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
   const equation = mathOpen ? mathAt(source, cursor) : null
@@ -265,6 +267,8 @@ export default function App() {
         onFiles={() => setFilesOpen(true)}
         mathOpen={mathOpen}
         onToggleMath={() => setMathOpen((o) => !o)}
+        drawOpen={drawOpen}
+        onToggleDraw={() => setDrawOpen((o) => !o)}
         onImage={insertImage}
         onDownload={downloadPdf}
       />
@@ -278,6 +282,7 @@ export default function App() {
         onAddSources={addSources}
         onBibliography={insertBibliography}
       />
+      {drawOpen && <DrawPanel onTool={applyTool} onClose={() => setDrawOpen(false)} />}
       {mathOpen && (
         <MathPanel
           inside={!!equation}
