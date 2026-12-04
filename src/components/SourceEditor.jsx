@@ -4,7 +4,9 @@ import { EditorView, keymap } from '@codemirror/view'
 import { EditorState, Prec } from '@codemirror/state'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
+import { lintGutter, setDiagnostics } from '@codemirror/lint'
 import { typstSyntax } from '../lib/typstSyntax.js'
+import { toEditorDiagnostics } from '../lib/diagnostics.js'
 import { TOOLS } from '../data/tools.js'
 
 const highlight = HighlightStyle.define([
@@ -20,7 +22,7 @@ const highlight = HighlightStyle.define([
 ])
 
 // `viewRef.current` is the CodeMirror EditorView. A new `docId` loads `value` with a fresh undo history.
-export default function SourceEditor({ viewRef, docId, value, onChange, onTool, onSave }) {
+export default function SourceEditor({ viewRef, docId, value, diagnostics, onChange, onTool, onSave }) {
   const hostRef = useRef(null)
   const handlers = useRef({}) // latest callbacks, read by the editor's long-lived listeners
   handlers.current = { onChange, onTool, onSave }
@@ -35,6 +37,7 @@ export default function SourceEditor({ viewRef, docId, value, onChange, onTool, 
           { key: 'Mod-s', run: run(() => handlers.current.onSave()) },
         ])),
         basicSetup,
+        lintGutter(),
         EditorView.lineWrapping,
         StreamLanguage.define(typstSyntax),
         syntaxHighlighting(highlight),
@@ -53,6 +56,11 @@ export default function SourceEditor({ viewRef, docId, value, onChange, onTool, 
   useEffect(() => {
     viewRef.current?.setState(createState(value)) // always: two docs can have the same text but not the same undo history
   }, [docId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const view = viewRef.current
+    view.dispatch(setDiagnostics(view.state, toEditorDiagnostics(diagnostics, view.state.doc.toString())))
+  }, [diagnostics, docId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div className="editor" ref={hostRef} />
 }

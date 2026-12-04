@@ -13,6 +13,8 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Click anywhere in the preview to jump to that section's heading in the source
 - Install as an app (browser menu → *Install app*) and work offline
 - Toolbar: bold, italic, code, headings, lists, inline/block math, link, table, page break, image
+- Format bar: font, size, colour; underline, strikethrough, overline, highlight; superscript, subscript; small caps, upper/lower case; alignment and justify; line break, quote, footnote, term list; vertical/horizontal space; code blocks with a language
+- Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
 - Images are kept in the browser, so they survive a reload
@@ -39,6 +41,7 @@ src/
   App.jsx                 app state: document, images, preview, layout
   styles.css              all styles
   components/
+    FormatBar.jsx         text formatting row (section 1)
     Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
     Sidebar.jsx           document list
     SourceEditor.jsx      CodeMirror editor + keyboard shortcuts
@@ -48,12 +51,14 @@ src/
     typstSyntax.js        Typst syntax highlighting rules
     docs.js               document list storage (+ migration from the single-document version)
     jump.js               maps a preview click to a source line
+    diagnostics.js        Typst errors → editor underlines and "Line N: …" messages
     wrap.js               puts toolbar markup around the selected text
     stats.js              word count
     files.js              download a file / open the file picker
     *.test.js             tests (npm test)
   data/
-    tools.js              formatting buttons
+    tools.js              top-bar formatting buttons
+    format.js             format-bar tools, fonts, sizes, colours, code languages
     templates.js          loads every file in templates/
     templates/*.typ       document templates (number prefix = menu order)
 public/                   app icon, manifest.webmanifest, sw.js (offline cache)

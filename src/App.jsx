@@ -3,7 +3,9 @@ import Toolbar from './components/Toolbar.jsx'
 import SourceEditor from './components/SourceEditor.jsx'
 import Preview from './components/Preview.jsx'
 import Sidebar from './components/Sidebar.jsx'
-import { addFile, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
+import FormatBar from './components/FormatBar.jsx'
+import { addFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
+import { describe } from './lib/diagnostics.js'
 import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
 import { wordCount } from './lib/stats.js'
@@ -24,6 +26,7 @@ export default function App() {
   const [images, setImages] = useState(() => JSON.parse(localStorage.getItem('images') ?? '{}'))
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
+  const [diagnostics, setDiagnostics] = useState([])
   const [saveError, setSaveError] = useState('') // kept apart from compile errors so a good compile cannot hide it
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
@@ -38,13 +41,20 @@ export default function App() {
 
   useEffect(() => {
     setStatus('compiling')
+    let live = true // ignore results for text that has changed since
     const t = setTimeout(() => {
       renderSvg(source).then(
-        (out) => { setSvg(out); setError(''); setStatus('saved') },
-        (e) => { setError(String(e)); setStatus('error') }, // keep last good preview visible
+        (out) => live && (setSvg(out), setError(''), setDiagnostics([]), setStatus('saved')),
+        async (e) => { // keep last good preview visible
+          const diags = await queryDiagnostics(source).catch(() => [])
+          if (!live) return
+          setDiagnostics(diags)
+          setError(diags.length ? diags.map(describe).join('\n') : String(e))
+          setStatus('error')
+        },
       )
     }, 300)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); live = false }
   }, [source])
 
   useEffect(() => {
@@ -164,6 +174,7 @@ export default function App() {
         onImage={insertImage}
         onDownload={downloadPdf}
       />
+      <FormatBar onTool={applyTool} />
       <div className="body">
         {sidebarOpen && (
           <Sidebar
@@ -178,7 +189,7 @@ export default function App() {
           />
         )}
         <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
-          <SourceEditor viewRef={viewRef} docId={currentId} value={source} onChange={setSource} onTool={applyTool} onSave={saveFile} />
+          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} onChange={setSource} onTool={applyTool} onSave={saveFile} />
           <div
             className="resizer"
             role="separator"

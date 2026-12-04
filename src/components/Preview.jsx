@@ -22,7 +22,7 @@ export default function Preview({ svg, error, zoom, onZoom, words, onPageClick }
               onClick={(ev) => pageClick(ev, onPageClick)}
               dangerouslySetInnerHTML={{ __html: svg }}
             />
-          : <p className="loading">Loading Typst…</p>}
+          : !error && <p className="loading">Loading Typst…</p>}
       </div>
       <footer className="statusbar">
         <span>{words} {words === 1 ? 'word' : 'words'}</span>

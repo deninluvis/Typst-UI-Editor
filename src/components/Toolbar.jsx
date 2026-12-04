@@ -4,7 +4,7 @@ import { TEMPLATES } from '../data/templates.js'
 
 const ICON = { size: 17, strokeWidth: 2 }
 
-function IconButton({ title, icon: Icon, onClick }) {
+export function IconButton({ title, icon: Icon, onClick }) {
   return (
     <button className="tool" title={title} aria-label={title} onClick={onClick}>
       <Icon {...ICON} />

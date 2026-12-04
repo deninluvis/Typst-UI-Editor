@@ -17,7 +17,7 @@ Every section follows the same steps: plan → tests first → build → browser
 
 ## Sections
 
-- [ ] **1. Text & paragraph formatting**
+- [x] **1. Text & paragraph formatting** — done (format bar, inline errors)
   - Font family, size and colour pickers
   - Underline, strikethrough, overline, highlight, superscript, subscript, small caps, upper/lower case
   - Alignment (left, centre, right, justify) and line break
