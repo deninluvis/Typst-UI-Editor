@@ -1,12 +1,27 @@
 import { ZoomIn, ZoomOut } from 'lucide-react'
 
-export default function Preview({ svg, error, zoom, onZoom, words }) {
+// Reports clicks as (y in SVG pt, top offset of each page) so the app can find the heading above it.
+function pageClick(ev, onPageClick) {
+  const svg = ev.currentTarget.querySelector('svg')
+  if (!svg) return
+  const y = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()).y
+  const offsets = [...svg.querySelectorAll('g.typst-page')].map((g) => Number(/translate\([^,]+,\s*([-\d.]+)/.exec(g.getAttribute('transform'))?.[1] ?? 0))
+  onPageClick(y, offsets)
+}
+
+export default function Preview({ svg, error, zoom, onZoom, words, onPageClick }) {
   return (
     <section className="preview-pane">
       <div className="preview">
         {error && <pre className="error">{error}</pre>}
         {svg
-          ? <div className="pages" style={{ width: `${zoom}%` }} dangerouslySetInnerHTML={{ __html: svg }} />
+          ? <div
+              className="pages"
+              title="Click to jump to this section in the source"
+              style={{ width: `${zoom}%` }}
+              onClick={(ev) => pageClick(ev, onPageClick)}
+              dangerouslySetInnerHTML={{ __html: svg }}
+            />
           : <p className="loading">Loading Typst…</p>}
       </div>
       <footer className="statusbar">

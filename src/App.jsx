@@ -3,7 +3,8 @@ import Toolbar from './components/Toolbar.jsx'
 import SourceEditor from './components/SourceEditor.jsx'
 import Preview from './components/Preview.jsx'
 import Sidebar from './components/Sidebar.jsx'
-import { addFile, renderPdf, renderSvg } from './lib/typst.js'
+import { addFile, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
+import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
 import { wordCount } from './lib/stats.js'
 import { download, pickFile } from './lib/files.js'
@@ -64,6 +65,19 @@ export default function App() {
       selection: { anchor: r.selStart, head: r.selEnd },
       scrollIntoView: true,
     })
+    view.focus()
+  }
+
+  async function jumpToSource(clickY, pageOffsets) {
+    let headings
+    try {
+      headings = await queryHeadings(source)
+    } catch {
+      return // source has errors: stay where we are
+    }
+    const view = viewRef.current
+    const line = view.state.doc.line(Math.min(headingLine(source, headingIndexAt(headings, pageOffsets, clickY)), view.state.doc.lines))
+    view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true })
     view.focus()
   }
 
@@ -173,6 +187,7 @@ export default function App() {
             zoom={zoom}
             onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
             words={wordCount(source)}
+            onPageClick={jumpToSource}
           />
         </main>
       </div>

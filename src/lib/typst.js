@@ -9,3 +9,18 @@ export const renderPdf = (source) => enqueue(() => $typst.pdf({ mainContent: sou
 // Makes a file (e.g. an image) available to the document at `path`, like "/images/cat.png".
 // `bytes` may be a Promise; it is awaited inside the queue so later compiles see the file.
 export const addFile = (path, bytes) => enqueue(async () => $typst.mapShadow(path, await bytes))
+
+// Appended to the document to record where each outline heading lands: [{ page, y }] with y in pt.
+const QUERY_SNIPPET =
+  '\n#context [#metadata(query(heading.where(outlined: true)).map(h => { let p = h.location().position(); (page: p.page, y: p.y.pt()) })) <__headings>]'
+
+export const queryHeadings = (source) =>
+  enqueue(async () => {
+    const compiler = await $typst.getCompiler()
+    compiler.addSource('/query.typ', source + QUERY_SNIPPET)
+    return compiler.runWithWorld({ mainFilePath: '/query.typ' }, async (world) => {
+      const { hasError } = await world.compile()
+      if (hasError) throw new Error('document has errors')
+      return (await world.query({ selector: '<__headings>', field: 'value' }))[0]
+    })
+  })
