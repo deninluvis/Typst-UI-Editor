@@ -1,0 +1,12 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; }
+.app { display: flex; flex-direction: column; height: 100vh; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-bottom: 1px solid #ddd; background: #fafafa; }
+.toolbar button { padding: 4px 10px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; }
+.toolbar button:hover { background: #eee; }
+.toolbar .primary { margin-left: auto; background: #2563eb; color: #fff; border-color: #2563eb; }
+.panes { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+.panes textarea { resize: none; border: 0; border-right: 1px solid #ddd; padding: 16px; font: 14px/1.5 ui-monospace, monospace; outline: none; }
+.preview { overflow: auto; background: #e5e5e5; padding: 16px; }
+.preview svg { width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px #0003; }
+.error { color: #b91c1c; background: #fee2e2; padding: 8px; white-space: pre-wrap; font-size: 12px; }
