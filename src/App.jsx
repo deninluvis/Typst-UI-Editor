@@ -2,17 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import Toolbar from './components/Toolbar.jsx'
 import SourceEditor from './components/SourceEditor.jsx'
 import Preview from './components/Preview.jsx'
+import Sidebar from './components/Sidebar.jsx'
 import { addFile, renderPdf, renderSvg } from './lib/typst.js'
 import { wrap } from './lib/wrap.js'
 import { wordCount } from './lib/stats.js'
 import { download, pickFile } from './lib/files.js'
+import { docTitle, loadDocs, newDoc, removeDoc, saveDocs } from './lib/docs.js'
 import { TEMPLATES } from './data/templates.js'
 
 const WELCOME = TEMPLATES.find((t) => t.name === 'welcome').text
 const dataUrlToBytes = (url) => fetch(url).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b))
 
 export default function App() {
-  const [source, setSource] = useState(() => localStorage.getItem('doc') ?? WELCOME)
+  const [{ docs, currentId }, setStore] = useState(() => loadDocs(localStorage, WELCOME))
+  const source = docs.find((d) => d.id === currentId).text
+  const setSource = (text) =>
+    setStore((s) => ({ ...s, docs: s.docs.map((d) => (d.id === s.currentId ? { ...d, text, updated: Date.now() } : d)) }))
+  const [sidebarOpen, setSidebarOpen] = useState(() => matchMedia('(min-width: 761px)').matches)
   // Images are kept as data URLs so they survive a reload: { "/images/cat.png": "data:…" }
   const [images, setImages] = useState(() => JSON.parse(localStorage.getItem('images') ?? '{}'))
   const [svg, setSvg] = useState('')
@@ -21,7 +27,6 @@ export default function App() {
   const [zoom, setZoom] = useState(100)
   const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
   const viewRef = useRef(null)
-  const [docKey, setDocKey] = useState(0) // bumped when the whole document is replaced
   const panesRef = useRef(null)
 
   // Runs once, before the first compile is queued, so saved images are ready.
@@ -30,7 +35,6 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    localStorage.setItem('doc', source)
     setStatus('compiling')
     const t = setTimeout(() => {
       renderSvg(source).then(
@@ -41,6 +45,13 @@ export default function App() {
     return () => clearTimeout(t)
   }, [source])
 
+  useEffect(() => {
+    try {
+      saveDocs(localStorage, docs, currentId)
+    } catch {
+      setError('Browser storage is full: recent changes are not saved. Save a .typ file, then delete documents or images you no longer need.')
+    }
+  }, [docs, currentId])
   useEffect(() => localStorage.setItem('split', split), [split])
 
   function applyTool(tool) {
@@ -56,17 +67,25 @@ export default function App() {
     view.focus()
   }
 
-  function replaceDocument(text) {
-    if (source.trim() && source !== text && !confirm('Replace the current document? Save it first if you want to keep it.')) return
-    setSource(text)
-    setDocKey((k) => k + 1)
+  function addDocument(text) {
+    const doc = newDoc(text)
+    setStore((s) => ({ docs: [doc, ...s.docs], currentId: doc.id }))
+  }
+
+  function deleteDocument(id) {
+    if (!confirm(`Delete "${docTitle(docs.find((d) => d.id === id).text)}"? This cannot be undone.`)) return
+    setStore((s) => {
+      const left = removeDoc(s.docs, id)
+      return { docs: left, currentId: left.some((d) => d.id === s.currentId) ? s.currentId : left[0].id }
+    })
   }
 
   async function openFile() {
-    replaceDocument(await (await pickFile('.typ,.txt')).text())
+    addDocument(await (await pickFile('.typ,.txt')).text())
   }
 
-  const saveFile = () => download(source, 'document.typ', 'text/plain')
+  const fileName = (ext) => `${docTitle(source).replace(/[^\p{L}\p{N}-]+/gu, '_')}.${ext}`
+  const saveFile = () => download(source, fileName('typ'), 'text/plain')
 
   async function insertImage() {
     const file = await pickFile('image/png,image/jpeg,image/gif,image/svg+xml')
@@ -89,7 +108,7 @@ export default function App() {
 
   async function downloadPdf() {
     try {
-      download(await renderPdf(source), 'document.pdf', 'application/pdf')
+      download(await renderPdf(source), fileName('pdf'), 'application/pdf')
     } catch (e) {
       setError(String(e))
     }
@@ -115,32 +134,48 @@ export default function App() {
       <Toolbar
         status={status}
         onTool={applyTool}
-        onTemplate={(t) => replaceDocument(t.text)}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={() => setSidebarOpen((o) => !o)}
+        onTemplate={(t) => addDocument(t.text)}
         onOpen={openFile}
         onSave={saveFile}
         onImage={insertImage}
         onDownload={downloadPdf}
       />
-      <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
-        <SourceEditor viewRef={viewRef} docId={docKey} value={source} onChange={setSource} onTool={applyTool} onSave={saveFile} />
-        <div
-          className="resizer"
-          role="separator"
-          aria-label="Resize panes"
-          aria-orientation="vertical"
-          aria-valuenow={Math.round(split)}
-          tabIndex={0}
-          onPointerDown={startResize}
-          onKeyDown={resizeWithKeys}
-        />
-        <Preview
-          svg={svg}
-          error={error}
-          zoom={zoom}
-          onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
-          words={wordCount(source)}
-        />
-      </main>
+      <div className="body">
+        {sidebarOpen && (
+          <Sidebar
+            docs={docs}
+            currentId={currentId}
+            onSelect={(id) => {
+            setStore((s) => ({ ...s, currentId: id }))
+            if (!matchMedia('(min-width: 761px)').matches) setSidebarOpen(false) // sidebar covers the editor on phones
+          }}
+            onNew={() => addDocument('')}
+            onDelete={deleteDocument}
+          />
+        )}
+        <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
+          <SourceEditor viewRef={viewRef} docId={currentId} value={source} onChange={setSource} onTool={applyTool} onSave={saveFile} />
+          <div
+            className="resizer"
+            role="separator"
+            aria-label="Resize panes"
+            aria-orientation="vertical"
+            aria-valuenow={Math.round(split)}
+            tabIndex={0}
+            onPointerDown={startResize}
+            onKeyDown={resizeWithKeys}
+          />
+          <Preview
+            svg={svg}
+            error={error}
+            zoom={zoom}
+            onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
+            words={wordCount(source)}
+          />
+        </main>
+      </div>
     </div>
   )
 }

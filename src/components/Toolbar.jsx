@@ -1,4 +1,4 @@
-import { Download, FolderOpen, Image, LayoutTemplate, Save } from 'lucide-react'
+import { Download, FolderOpen, Image, LayoutTemplate, PanelLeft, Save } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
 import { TEMPLATES } from '../data/templates.js'
 
@@ -12,9 +12,12 @@ function IconButton({ title, icon: Icon, onClick }) {
   )
 }
 
-export default function Toolbar({ status, onTool, onTemplate, onOpen, onSave, onImage, onDownload }) {
+export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onImage, onDownload }) {
   return (
     <header className="topbar">
+      <button className="tool" title="Documents" aria-label="Documents" aria-expanded={sidebarOpen} onClick={onToggleSidebar}>
+        <PanelLeft {...ICON} />
+      </button>
       <span className="brand">Typst Editor</span>
       <nav className="tools" aria-label="Toolbar">
         <label className="tool template" title="New from template">

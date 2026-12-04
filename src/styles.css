@@ -72,8 +72,22 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .primary { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .15s; }
 .primary:hover { background: var(--accent-hover); }
 
+/* Documents sidebar */
+.body { flex: 1; display: flex; min-height: 0; position: relative; }
+.sidebar { flex: none; width: 240px; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 8px 0 16px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.sidebar ul { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; }
+.sidebar li { display: flex; align-items: center; border-radius: 8px; }
+.sidebar li:hover, .sidebar li.current { background: var(--hover); }
+.doc { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; background: none; text-align: left; cursor: pointer; }
+.doc-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.current .doc-title { font-weight: 600; }
+.doc-date { font-size: 11px; color: var(--muted); }
+.sidebar .delete { opacity: 0; }
+.sidebar li:hover .delete, .sidebar li.current .delete, .sidebar .delete:focus-visible { opacity: 1; }
+
 /* Panes */
-.panes { flex: 1; display: grid; grid-template-columns: var(--split, 50%) 6px 1fr; min-height: 0; }
+.panes { flex: 1; min-width: 0; display: grid; grid-template-columns: var(--split, 50%) 6px 1fr; min-height: 0; }
 .editor { min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
 .editor .cm-editor { height: 100%; font-size: 14px; color: var(--text); background: var(--bg); }
 .editor .cm-editor.cm-focused { outline: none; }
@@ -104,6 +118,7 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
   .primary { padding: 0 10px; }
   .panes { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .resizer { display: none; }
+  .sidebar { position: absolute; inset: 0 auto 0 0; z-index: 10; width: min(300px, 85vw); box-shadow: 0 8px 24px #0003; }
   .editor { border-bottom: 1px solid var(--border); }
   .preview { padding: 16px; }
 }
