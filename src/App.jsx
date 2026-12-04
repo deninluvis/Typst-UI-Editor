@@ -20,7 +20,8 @@ export default function App() {
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
   const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
-  const textRef = useRef(null)
+  const viewRef = useRef(null)
+  const [docKey, setDocKey] = useState(0) // bumped when the whole document is replaced
   const panesRef = useRef(null)
 
   // Runs once, before the first compile is queued, so saved images are ready.
@@ -43,18 +44,22 @@ export default function App() {
   useEffect(() => localStorage.setItem('split', split), [split])
 
   function applyTool(tool) {
-    const el = textRef.current
-    const r = wrap(source, el.selectionStart, el.selectionEnd, tool)
-    setSource(r.text)
-    requestAnimationFrame(() => {
-      el.focus()
-      el.setSelectionRange(r.selStart, r.selEnd)
+    const view = viewRef.current
+    const { from, to } = view.state.selection.main
+    const doc = view.state.doc.toString()
+    const r = wrap(doc, from, to, tool)
+    view.dispatch({
+      changes: { from, to, insert: r.text.slice(from, r.text.length - (doc.length - to)) },
+      selection: { anchor: r.selStart, head: r.selEnd },
+      scrollIntoView: true,
     })
+    view.focus()
   }
 
   function replaceDocument(text) {
     if (source.trim() && source !== text && !confirm('Replace the current document? Save it first if you want to keep it.')) return
     setSource(text)
+    setDocKey((k) => k + 1)
   }
 
   async function openFile() {
@@ -117,7 +122,7 @@ export default function App() {
         onDownload={downloadPdf}
       />
       <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
-        <SourceEditor textRef={textRef} value={source} onChange={setSource} onTool={applyTool} onSave={saveFile} />
+        <SourceEditor viewRef={viewRef} docId={docKey} value={source} onChange={setSource} onTool={applyTool} onSave={saveFile} />
         <div
           className="resizer"
           role="separator"
