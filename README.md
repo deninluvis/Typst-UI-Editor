@@ -16,6 +16,8 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Format bar: font, size, colour; underline, strikethrough, overline, highlight; superscript, subscript; small caps, upper/lower case; alignment and justify; line break, quote, footnote, term list; vertical/horizontal space; code blocks with a language
 - Page setup dialog: paper, landscape, margins, columns, background, header/footer, page and heading numbering, font, size, language, hyphenation, paragraph spacing and indent, PDF title/author/keywords. It writes a `#set` block at the top of the document and warns about your own `#set` lines that override it
 - Math palette (π button): templates (fraction, roots, powers, sum, integral, limit, matrix, vector, cases, binomial, accents, aligned lines) and symbols (Greek, operators, relations, arrows, sets & logic), equation numbering, and a live preview of the equation under the cursor
+- Table builder (table button in the format bar): rows, columns, header row, merged cells, borders, header colour, alignment, caption and label
+- Figures (image, table, code) with captions; label button (`<label>`), a Reference picker listing every label (`@label`), and Contents: table of contents, list of figures, list of tables
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
@@ -46,6 +48,7 @@ src/
     FormatBar.jsx         text formatting row (section 1)
     PageSetup.jsx         page & document setup dialog (section 2)
     MathPanel.jsx         math palette (section 3)
+    TableBuilder.jsx      table builder dialog (section 4)
     Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
     Sidebar.jsx           document list
     SourceEditor.jsx      CodeMirror editor + keyboard shortcuts
@@ -57,6 +60,8 @@ src/
     jump.js               maps a preview click to a source line
     pageSetup.js          dialog settings ⇄ the managed #set block
     math.js               where $…$ math is, and how palette items are inserted
+    tables.js             table builder settings → Typst table / figure
+    refs.js               finds the <labels> in a document
     diagnostics.js        Typst errors → editor underlines and "Line N: …" messages
     wrap.js               puts toolbar markup around the selected text
     stats.js              word count

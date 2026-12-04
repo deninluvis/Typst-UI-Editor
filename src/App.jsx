@@ -5,6 +5,8 @@ import Preview from './components/Preview.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import FormatBar from './components/FormatBar.jsx'
 import PageSetup from './components/PageSetup.jsx'
+import TableBuilder from './components/TableBuilder.jsx'
+import { findLabels } from './lib/refs.js'
 import MathPanel from './components/MathPanel.jsx'
 import { mathAt, mathTool, symbolTool } from './lib/math.js'
 import { DEFAULTS, applySetup, conflicts, minimalChange, readSetup } from './lib/pageSetup.js'
@@ -35,6 +37,7 @@ export default function App() {
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
   const [setupOpen, setSetupOpen] = useState(false)
+  const [tableOpen, setTableOpen] = useState(false)
   const [mathOpen, setMathOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
@@ -213,7 +216,7 @@ export default function App() {
         onImage={insertImage}
         onDownload={downloadPdf}
       />
-      <FormatBar onTool={applyTool} />
+      <FormatBar onTool={applyTool} labels={findLabels(source)} onTable={() => setTableOpen(true)} />
       {mathOpen && (
         <MathPanel
           inside={!!equation}
@@ -225,6 +228,11 @@ export default function App() {
           onClose={() => setMathOpen(false)}
         />
       )}
+      <TableBuilder
+        open={tableOpen}
+        onInsert={(code) => { setTableOpen(false); applyTool({ before: `\n${code}\n`, after: '', placeholder: '' }) }}
+        onClose={() => setTableOpen(false)}
+      />
       <PageSetup
         open={setupOpen}
         settings={readSetup(source)}

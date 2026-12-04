@@ -41,3 +41,19 @@ export const FORMAT_TOOLS = [
   { group: 'space', title: 'Vertical space', icon: MoveVertical, before: '\n#v(1em)\n', after: '', placeholder: '' },
   { group: 'space', title: 'Horizontal space', icon: MoveHorizontal, before: '#h(1em)', after: '', placeholder: '' },
 ]
+
+// Figures with a caption and a label, ready to reference with @label.
+export const FIGURES = {
+  'Image figure': '\n#figure(\n  rect(width: 80%, height: 3cm, fill: luma(230)),\n  caption: [Caption],\n) <fig:name>\n',
+  'Table figure': '\n#figure(\n  table(columns: 2, [*A*], [*B*], [1], [2]),\n  caption: [Caption],\n) <tab:name>\n',
+  'Code figure': '\n#figure(\n  ```python\n  print("hello")\n  ```,\n  caption: [Caption],\n) <code:name>\n',
+}
+
+export const CONTENTS = {
+  'Table of contents': '\n#outline()\n',
+  'List of figures': '\n#outline(title: [List of Figures], target: figure.where(kind: image))\n',
+  'List of tables': '\n#outline(title: [List of Tables], target: figure.where(kind: table))\n',
+}
+
+export const insertTool = (text) => ({ before: text, after: '', placeholder: '' })
+export const labelTool = { before: ' <', after: '>', placeholder: 'label' }

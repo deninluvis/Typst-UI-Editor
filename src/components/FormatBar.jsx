@@ -1,5 +1,6 @@
+import { Table, Tag } from 'lucide-react'
 import { IconButton } from './Toolbar.jsx'
-import { CODE_LANGS, COLORS, FONTS, FORMAT_TOOLS, SIZES, codeBlockTool, textTool } from '../data/format.js'
+import { CODE_LANGS, COLORS, CONTENTS, FIGURES, FONTS, FORMAT_TOOLS, SIZES, codeBlockTool, insertTool, labelTool, textTool } from '../data/format.js'
 
 // A select that applies its choice once and then shows its label again.
 function PickerSelect({ label, options, onPick, render = (o) => o }) {
@@ -11,7 +12,7 @@ function PickerSelect({ label, options, onPick, render = (o) => o }) {
   )
 }
 
-export default function FormatBar({ onTool }) {
+export default function FormatBar({ onTool, labels, onTable }) {
   return (
     <div className="formatbar" role="toolbar" aria-label="Text formatting">
       <PickerSelect label="Font" options={FONTS} onPick={(font) => onTool(textTool({ font }))} />
@@ -25,6 +26,12 @@ export default function FormatBar({ onTool }) {
       ))}
       <span className="divider" />
       <PickerSelect label="Code block" options={CODE_LANGS} onPick={(lang) => onTool(codeBlockTool(lang))} />
+      <span className="divider" />
+      <IconButton title="Insert table" icon={Table} onClick={onTable} />
+      <PickerSelect label="Figure" options={Object.keys(FIGURES)} onPick={(k) => onTool(insertTool(FIGURES[k]))} />
+      <IconButton title="Add label" icon={Tag} onClick={() => onTool(labelTool)} />
+      <PickerSelect label={labels.length ? 'Reference' : 'No labels yet'} options={labels} render={(l) => `@${l}`} onPick={(l) => onTool(insertTool(`@${l}`))} />
+      <PickerSelect label="Contents" options={Object.keys(CONTENTS)} onPick={(k) => onTool(insertTool(CONTENTS[k]))} />
     </div>
   )
 }

@@ -41,7 +41,7 @@ Every section follows the same steps: plan → tests first → build → browser
   - Equation numbering on or off
   - A small live preview of the equation under the cursor
 
-- [ ] **4. Tables, figures & cross-references**
+- [x] **4. Tables, figures & cross-references** — done (table builder, Figure / Reference / Contents pickers)
   - Table builder dialog: rows, columns, header row, merged cells (colspan/rowspan), borders, cell colours, alignment
   - Figures with captions for an image, table or code block
   - Labels (`<name>`) and a reference picker (`@name`) listing every label in the document
