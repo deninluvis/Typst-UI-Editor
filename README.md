@@ -27,6 +27,7 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Packages dialog (box button): search Typst Universe and insert `#import "@preview/…"`. A package downloads the first time it is used and then works offline
 - Scripting palette (braces button): variables, functions, set/show rules, templates, if/for/while, counters, state, context, query, measure
 - Autocomplete after `#` (Typst functions and your own `#let` names) and hover help with each function's parameters
+- Settings (gear button, top right): shows the app version and the Typst compiler version
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
@@ -59,6 +60,7 @@ src/
     MathPanel.jsx         math palette (section 3)
     FilesDialog.jsx       project files, other documents, zip export/import (section 6)
     PalettePanel.jsx      tabbed snippet palette: draw & layout (section 7), scripting (section 8)
+    SettingsDialog.jsx    settings: version (more later)
     PackagesDialog.jsx    Typst Universe package browser (section 8)
     TableBuilder.jsx      table builder dialog (section 4)
     Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF

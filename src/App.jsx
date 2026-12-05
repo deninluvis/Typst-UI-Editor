@@ -12,6 +12,7 @@ import { findLabels } from './lib/refs.js'
 import MathPanel from './components/MathPanel.jsx'
 import PalettePanel from './components/PalettePanel.jsx'
 import PackagesDialog from './components/PackagesDialog.jsx'
+import SettingsDialog from './components/SettingsDialog.jsx'
 import { DRAW_GROUPS } from './data/draw.js'
 import { SCRIPT_GROUPS } from './data/scripting.js'
 import { mathAt, mathTool, symbolTool } from './lib/math.js'
@@ -63,6 +64,7 @@ export default function App() {
   const [drawOpen, setDrawOpen] = useState(false)
   const [scriptOpen, setScriptOpen] = useState(false)
   const [packagesOpen, setPackagesOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
   const equation = mathOpen ? mathAt(source, cursor) : null
@@ -330,6 +332,7 @@ export default function App() {
         onImage={insertImage}
         onDownload={downloadPdf}
         onExport={exportAs}
+        onSettings={() => setSettingsOpen(true)}
       />
       <FormatBar
         onTool={applyTool}
@@ -343,6 +346,7 @@ export default function App() {
       />
       {drawOpen && <PalettePanel label="Draw and layout" groups={DRAW_GROUPS} onTool={applyTool} onClose={() => setDrawOpen(false)} />}
       {scriptOpen && <PalettePanel label="Scripting" groups={SCRIPT_GROUPS} onTool={applyTool} onClose={() => setScriptOpen(false)} />}
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <PackagesDialog
         open={packagesOpen}
         onInsert={(line) => { setPackagesOpen(false); applyTool({ before: `${line}\n`, after: '', placeholder: '' }) }}

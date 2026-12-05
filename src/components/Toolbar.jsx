@@ -1,4 +1,4 @@
-import { Download, FolderOpen, FolderTree, Image, Shapes, Braces, Package, LayoutTemplate, PanelLeft, Pi, Save, Settings2 } from 'lucide-react'
+import { Settings, Download, FolderOpen, FolderTree, Image, Shapes, Braces, Package, LayoutTemplate, PanelLeft, Pi, Save, Settings2 } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
 import { TEMPLATES } from '../data/templates.js'
 
@@ -12,7 +12,7 @@ export function IconButton({ title, icon: Icon, onClick }) {
   )
 }
 
-export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport }) {
+export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport, onSettings }) {
   return (
     <header className="topbar">
       <button className="tool" title="Documents" aria-label="Documents" aria-expanded={sidebarOpen} onClick={onToggleSidebar}>
@@ -69,6 +69,7 @@ export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, 
         <Download {...ICON} />
         <span><span className="long">Download </span>PDF</span>
       </button>
+      <IconButton title="Settings" icon={Settings} onClick={onSettings} />
     </header>
   )
 }

@@ -227,3 +227,5 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .packages-list .info span { margin-left: 6px; font-size: 12px; color: var(--muted); }
 .packages-list .info p { margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .packages-note { margin: 10px 20px 0; font-size: 12px; color: var(--muted); }
+.settings { width: min(460px, 94vw); }
+.settings output { font-weight: 600; }
