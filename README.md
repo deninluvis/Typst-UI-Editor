@@ -27,7 +27,7 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Packages dialog (box button): search Typst Universe and insert `#import "@preview/…"`. A package downloads the first time it is used and then works offline
 - Scripting palette (braces button): variables, functions, set/show rules, templates, if/for/while, counters, state, context, query, measure
 - Autocomplete after `#` (Typst functions and your own `#let` names) and hover help with each function's parameters
-- Settings (gear button, top right): shows the app version and the Typst compiler version
+- Settings (gear button, top right): theme (system, light, dark), editor text size, line wrapping, line numbers; autosave on/off (off: Ctrl/Cmd + S keeps changes, with a warning before leaving) and preview delay; paper, font, size and language for new documents; storage used, export everything, clear all data; keyboard shortcuts; version and links
 - Errors are underlined at the right place in the editor, with the line number in the message
 - Templates: blank, welcome, letter, report, CV, paper
 - Open and save `.typ` files; download PDF (named after the document's title)
@@ -60,7 +60,7 @@ src/
     MathPanel.jsx         math palette (section 3)
     FilesDialog.jsx       project files, other documents, zip export/import (section 6)
     PalettePanel.jsx      tabbed snippet palette: draw & layout (section 7), scripting (section 8)
-    SettingsDialog.jsx    settings: version (more later)
+    SettingsDialog.jsx    settings: appearance, saving, new documents, storage, shortcuts, about
     PackagesDialog.jsx    Typst Universe package browser (section 8)
     TableBuilder.jsx      table builder dialog (section 4)
     Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
@@ -76,6 +76,7 @@ src/
     math.js               where $…$ math is, and how palette items are inserted
     tables.js             table builder settings → Typst table / figure
     project.js            file kinds, insert snippets, font names, document paths, project .zip
+    settings.js           settings storage, new-document text, storage usage
     complete.js           autocomplete and hover help
     packages.js           package list: newest versions, search, import line
     pages.js              page boxes, PNG rendering, web page export, heading outline

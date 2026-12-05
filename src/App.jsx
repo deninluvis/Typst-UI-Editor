@@ -13,6 +13,7 @@ import MathPanel from './components/MathPanel.jsx'
 import PalettePanel from './components/PalettePanel.jsx'
 import PackagesDialog from './components/PackagesDialog.jsx'
 import SettingsDialog from './components/SettingsDialog.jsx'
+import { loadSettings, newDocText, saveSettings } from './lib/settings.js'
 import { DRAW_GROUPS } from './data/draw.js'
 import { SCRIPT_GROUPS } from './data/scripting.js'
 import { mathAt, mathTool, symbolTool } from './lib/math.js'
@@ -65,6 +66,10 @@ export default function App() {
   const [scriptOpen, setScriptOpen] = useState(false)
   const [packagesOpen, setPackagesOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settings, setSettings] = useState(() => loadSettings(localStorage))
+  const [dirty, setDirty] = useState(false) // changes not yet kept, when autosave is off
+  const loaded = useRef(false)
+  const clearing = useRef(false)
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
   const equation = mathOpen ? mathAt(source, cursor) : null
@@ -97,18 +102,49 @@ export default function App() {
           setStatus('error')
         },
       )
-    }, 300)
+    }, settings.previewDelay)
     return () => { clearTimeout(t); live = false }
-  }, [source])
+  }, [source]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
+  function keepDocs() {
     try {
       saveDocs(localStorage, docs, currentId)
       setSaveError('')
+      setDirty(false)
     } catch {
       setSaveError('Browser storage is full: recent changes are not saved. Save a .typ file, then delete documents or files you no longer need.')
     }
-  }, [docs, currentId])
+  }
+  useEffect(() => {
+    if (settings.autosave) keepDocs()
+    else if (loaded.current) setDirty(true)
+    loaded.current = true
+  }, [docs, currentId, settings.autosave]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e) => clearing.current || e.preventDefault()
+    addEventListener('beforeunload', warn)
+    return () => removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  useEffect(() => {
+    try {
+      saveSettings(localStorage, settings)
+    } catch {
+      // preferences only; the documents' own save reports a full storage
+    }
+    if (settings.theme === 'system') delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = settings.theme
+  }, [settings])
+
+  function clearAllData() {
+    if (!confirm('Delete all documents, project files, downloaded packages and settings from this browser? Export everything first if you want to keep them. This cannot be undone.')) return
+    clearing.current = true
+    localStorage.clear()
+    globalThis.caches?.delete('typst-packages')
+    location.reload()
+  }
   useEffect(() => {
     try {
       localStorage.setItem('split', split)
@@ -313,7 +349,7 @@ export default function App() {
   return (
     <div className="app">
       <Toolbar
-        status={saveError ? 'unsaved' : status}
+        status={saveError || dirty ? 'unsaved' : status}
         onTool={applyTool}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
@@ -346,7 +382,14 @@ export default function App() {
       />
       {drawOpen && <PalettePanel label="Draw and layout" groups={DRAW_GROUPS} onTool={applyTool} onClose={() => setDrawOpen(false)} />}
       {scriptOpen && <PalettePanel label="Scripting" groups={SCRIPT_GROUPS} onTool={applyTool} onClose={() => setScriptOpen(false)} />}
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDialog
+        open={settingsOpen}
+        settings={settings}
+        onChange={setSettings}
+        onExportAll={() => download(projectZip(docs, files), 'typst-project.zip', 'application/zip')}
+        onClearAll={clearAllData}
+        onClose={() => setSettingsOpen(false)}
+      />
       <PackagesDialog
         open={packagesOpen}
         onInsert={(line) => { setPackagesOpen(false); applyTool({ before: `${line}\n`, after: '', placeholder: '' }) }}
@@ -399,7 +442,7 @@ export default function App() {
             setStore((s) => ({ ...s, currentId: id }))
             if (!matchMedia('(min-width: 761px)').matches) setSidebarOpen(false) // sidebar covers the editor on phones
           }}
-            onNew={() => addDocument('')}
+            onNew={() => addDocument(newDocText(settings.newDoc))}
             onDelete={deleteDocument}
             outline={outlineOf(source)}
             svg={svg}
@@ -408,7 +451,7 @@ export default function App() {
           />
         )}
         <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
-          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={saveFile} />
+          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} lineWrap={settings.lineWrap} lineNumbers={settings.lineNumbers} fontSize={settings.editorFontSize} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={settings.autosave ? saveFile : keepDocs} />
           <div
             className="resizer"
             role="separator"

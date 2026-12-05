@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react'
 import { TriangleAlert, X } from 'lucide-react'
 import { COLORS, FONTS } from '../data/format.js'
 
-const PAPERS = [['a4', 'A4'], ['a5', 'A5'], ['a3', 'A3'], ['us-letter', 'US Letter'], ['us-legal', 'US Legal'], ['presentation-16-9', 'Slides 16:9'], ['presentation-4-3', 'Slides 4:3']]
+export const PAPERS = [['a4', 'A4'], ['a5', 'A5'], ['a3', 'A3'], ['us-letter', 'US Letter'], ['us-legal', 'US Legal'], ['presentation-16-9', 'Slides 16:9'], ['presentation-4-3', 'Slides 4:3']]
 const PAGE_NUMBERS = [['', 'None'], ['1', '1, 2, 3'], ['1 / 1', '1 / 10'], ['i', 'i, ii, iii'], ['I', 'I, II, III'], ['a', 'a, b, c']]
 const HEADING_NUMBERS = [['', 'None'], ['1.', '1. 2. 3.'], ['1.1', '1.1, 1.2'], ['1.a', '1.a, 1.b'], ['I.', 'I. II. III.'], ['A.', 'A. B. C.']]
-const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ru', 'uk', 'tr', 'el', 'ar', 'he', 'zh', 'ja', 'ko']
-const langName = new Intl.DisplayNames(['en'], { type: 'language' })
+export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ru', 'uk', 'tr', 'el', 'ar', 'he', 'zh', 'ja', 'ko']
+export const langName = new Intl.DisplayNames(['en'], { type: 'language' })
 
 // Applies every change immediately; the preview updates while the dialog is open.
 export default function PageSetup({ open, settings, conflicts, onChange, onClose }) {

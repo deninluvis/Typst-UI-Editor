@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { basicSetup } from 'codemirror'
 import { EditorView, hoverTooltip, keymap } from '@codemirror/view'
-import { EditorState, Prec } from '@codemirror/state'
+import { Compartment, EditorState, Prec } from '@codemirror/state'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
 import { lintGutter, setDiagnostics } from '@codemirror/lint'
@@ -9,6 +9,9 @@ import { typstSyntax } from '../lib/typstSyntax.js'
 import { toEditorDiagnostics } from '../lib/diagnostics.js'
 import { TOOLS } from '../data/tools.js'
 import { completionsAt, hoverAt } from '../lib/complete.js'
+
+const wrapping = new Compartment()
+const wrapExt = (on) => (on ? EditorView.lineWrapping : [])
 
 const completeTypst = (ctx) => completionsAt(ctx.state.doc.toString(), ctx.pos)
 
@@ -42,10 +45,10 @@ const highlight = HighlightStyle.define([
 ])
 
 // `viewRef.current` is the CodeMirror EditorView. A new `docId` loads `value` with a fresh undo history.
-export default function SourceEditor({ viewRef, docId, value, diagnostics, onChange, onCursor, onTool, onSave }) {
+export default function SourceEditor({ viewRef, docId, value, diagnostics, lineWrap = true, lineNumbers = true, fontSize = 14, onChange, onCursor, onTool, onSave }) {
   const hostRef = useRef(null)
   const handlers = useRef({}) // latest callbacks, read by the editor's long-lived listeners
-  handlers.current = { onChange, onCursor, onTool, onSave }
+  handlers.current = { onChange, onCursor, onTool, onSave, lineWrap }
 
   function createState(doc) {
     const run = (fn) => () => (fn(), true)
@@ -58,7 +61,7 @@ export default function SourceEditor({ viewRef, docId, value, diagnostics, onCha
         ])),
         basicSetup,
         lintGutter(),
-        EditorView.lineWrapping,
+        wrapping.of(wrapExt(handlers.current.lineWrap)),
         StreamLanguage.define(typstSyntax),
         syntaxHighlighting(highlight),
         typstHelp,
@@ -86,5 +89,9 @@ export default function SourceEditor({ viewRef, docId, value, diagnostics, onCha
     view.dispatch(setDiagnostics(view.state, toEditorDiagnostics(diagnostics, view.state.doc.toString())))
   }, [diagnostics, docId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div className="editor" ref={hostRef} />
+  useEffect(() => {
+    viewRef.current.dispatch({ effects: wrapping.reconfigure(wrapExt(lineWrap)) })
+  }, [lineWrap]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return <div className={`editor ${lineNumbers ? '' : 'no-numbers'}`} style={{ '--editor-font-size': `${fontSize}px` }} ref={hostRef} />
 }
