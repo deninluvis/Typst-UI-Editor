@@ -26,14 +26,16 @@ export const saveSettings = (storage, settings) => storage.setItem('settings', J
 // Text for a new blank document: empty, or the page-setup block when the defaults were changed.
 export const newDocText = (newDoc) => applySetup('', { ...DEFAULTS, ...newDoc }).replace(/\n$/, '\n\n')
 
-// Characters used in storage (keys and values), split into documents, project files and the rest.
-export function storageUsage(storage) {
-  const out = { documents: 0, files: 0, other: 0, total: 0 }
-  for (let i = 0; i < storage.length; i++) {
-    const key = storage.key(i)
-    const n = key.length + (storage.getItem(key)?.length ?? 0)
-    out[key === 'docs' ? 'documents' : key === 'images' ? 'files' : 'other'] += n
-    out.total += n
-  }
-  return out
+// Characters used by documents, project files (as stored) and the settings left in localStorage.
+export function storageUsage(docs, files, storage) {
+  const size = (texts) => texts.reduce((n, t) => n + t.length, 0)
+  const out = { documents: size(docs.map((d) => d.text)), files: size(Object.values(files)), other: 0 }
+  for (let i = 0; i < storage.length; i++) out.other += storage.key(i).length + (storage.getItem(storage.key(i))?.length ?? 0)
+  return { ...out, total: out.documents + out.files + out.other }
+}
+
+export function formatSize(n) {
+  if (n > 0 && n < 1024) return 'under 1 KB'
+  if (n < 1024 ** 2) return `${Math.round(n / 1024)} KB`
+  return n < 1024 ** 3 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${(n / 1024 ** 3).toFixed(1)} GB`
 }

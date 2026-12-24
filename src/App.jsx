@@ -27,20 +27,21 @@ import { outlineOf, pageBoxes, rasterPage, standaloneHtml } from './lib/pages.js
 import { zipSync } from 'fflate'
 import { bytesDataUrl, dataUrlBytes, dataUrlText, download, pickFile, readDataUrl } from './lib/files.js'
 import { bibKeys, bibliographyCall } from './lib/bib.js'
-import { docTitle, loadDocs, newDoc, removeDoc, saveDocs } from './lib/docs.js'
-import { TEMPLATES } from './data/templates.js'
+import { docTitle, newDoc, removeDoc } from './lib/docs.js'
 
-const WELCOME = TEMPLATES.find((t) => t.name === 'welcome').text
+// Message for a failed save. `what` says what is at risk.
+const saveProblem = (e, what, advice) =>
+  `${e.name === 'QuotaExceededError' ? 'Browser storage is full' : `Saving failed (${e.message})`}: ${what}. ${advice}`
 
-export default function App() {
-  const [{ docs, currentId }, setStore] = useState(() => loadDocs(localStorage, WELCOME))
+// `store` is the opened browser storage (lib/store.js).
+export default function App({ store }) {
+  const [{ docs, currentId }, setStore] = useState({ docs: store.docs, currentId: store.currentId })
   const source = docs.find((d) => d.id === currentId).text
   const setSource = (text) =>
     setStore((s) => ({ ...s, docs: s.docs.map((d) => (d.id === s.currentId ? { ...d, text, updated: Date.now() } : d)) }))
   const [sidebarOpen, setSidebarOpen] = useState(() => matchMedia('(min-width: 761px)').matches)
   // Project files (images, sources, fonts, data) as data URLs so they survive a reload: { "/images/cat.png": "data:…" }.
-  // The storage key is still 'images' from when only images were kept.
-  const [files, setFiles] = useState(() => JSON.parse(localStorage.getItem('images') ?? '{}'))
+  const [files, setFiles] = useState(store.files)
   const sources = Object.keys(files).filter((p) => /\.(bib|ya?ml)$/i.test(p) && !p.startsWith('/data/'))
   const citeKeys = useMemo(
     () => [...new Set(sources.flatMap((p) => bibKeys(dataUrlText(files[p]), p.endsWith('.bib') ? 'bib' : 'yml')))],
@@ -49,7 +50,8 @@ export default function App() {
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
   const [diagnostics, setDiagnostics] = useState([])
-  const [saveError, setSaveError] = useState('') // kept apart from compile errors so a good compile cannot hide it
+  const [saveError, setSaveError] = useState(store.error) // kept apart from compile errors so a good compile cannot hide it
+  const [fileError, setFileError] = useState('') // a project file that was not kept
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
   const [setupOpen, setSetupOpen] = useState(false)
@@ -70,6 +72,9 @@ export default function App() {
   const [dirty, setDirty] = useState(false) // changes not yet kept, when autosave is off
   const loaded = useRef(false)
   const clearing = useRef(false)
+  const writing = useRef(0) // saves still on their way to storage
+  const latestDocs = useRef(docs)
+  latestDocs.current = docs
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
   const equation = mathOpen ? mathAt(source, cursor) : null
@@ -106,13 +111,16 @@ export default function App() {
     return () => { clearTimeout(t); live = false }
   }, [source]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function keepDocs() {
+  async function keepDocs() {
+    writing.current++
     try {
-      saveDocs(localStorage, docs, currentId)
+      await store.saveDocs(docs, currentId)
       setSaveError('')
-      setDirty(false)
-    } catch {
-      setSaveError('Browser storage is full: recent changes are not saved. Save a .typ file, then delete documents or files you no longer need.')
+      if (latestDocs.current === docs) setDirty(false) // else there are newer changes already
+    } catch (e) {
+      setSaveError(saveProblem(e, 'recent changes are not saved', 'Save a .typ file, then delete documents or files you no longer need.'))
+    } finally {
+      writing.current--
     }
   }
   useEffect(() => {
@@ -122,11 +130,12 @@ export default function App() {
   }, [docs, currentId, settings.autosave]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!dirty) return
-    const warn = (e) => clearing.current || e.preventDefault()
+    const warn = (e) => {
+      if (!clearing.current && (dirty || saveError || fileError || writing.current)) e.preventDefault()
+    }
     addEventListener('beforeunload', warn)
     return () => removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [dirty, saveError, fileError])
 
   useEffect(() => {
     try {
@@ -138,9 +147,16 @@ export default function App() {
     else document.documentElement.dataset.theme = settings.theme
   }, [settings])
 
-  function clearAllData() {
+  async function clearAllData() {
     if (!confirm('Delete all documents, project files, downloaded packages and settings from this browser? Export everything first if you want to keep them. This cannot be undone.')) return
     clearing.current = true
+    await store.saveDocs(docs, currentId).catch(() => {}) // let running saves finish, or they would write after the clear
+    try {
+      await store.clear()
+    } catch (e) {
+      clearing.current = false
+      return setSaveError(`The data could not be cleared (${e.message}). Reload the page and try again.`)
+    }
     localStorage.clear()
     globalThis.caches?.delete('typst-packages')
     location.reload()
@@ -234,17 +250,21 @@ export default function App() {
   }
 
   // Adds { path: dataUrl } to the project.
-  function saveFiles(added, removed = []) {
+  async function saveFiles(added, removed = []) {
     for (const [path, url] of Object.entries(added)) addFile(path, dataUrlBytes(url))
     for (const path of removed) removeFile(path)
     const next = { ...files, ...added }
     for (const path of removed) delete next[path]
     if (Object.keys(added).some((p) => fileKind(p) === 'font')) setFontsPending(true)
     setFiles(next)
+    writing.current++
     try {
-      localStorage.setItem('images', JSON.stringify(next))
-    } catch {
-      setError('File added, but it is too large to keep after a reload (browser storage is full).')
+      await store.saveFiles(added, removed)
+      setFileError('')
+    } catch (e) {
+      setFileError(saveProblem(e, 'the last change to project files is lost after a reload', 'Export the project (.zip) to keep it.'))
+    } finally {
+      writing.current--
     }
     return Object.keys(added)
   }
@@ -349,7 +369,7 @@ export default function App() {
   return (
     <div className="app">
       <Toolbar
-        status={saveError || dirty ? 'unsaved' : status}
+        status={saveError || fileError || dirty ? 'unsaved' : status}
         onTool={applyTool}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
@@ -385,6 +405,8 @@ export default function App() {
       <SettingsDialog
         open={settingsOpen}
         settings={settings}
+        docs={docs}
+        files={files}
         onChange={setSettings}
         onExportAll={() => download(projectZip(docs, files), 'typst-project.zip', 'application/zip')}
         onClearAll={clearAllData}
@@ -464,7 +486,7 @@ export default function App() {
           />
           <Preview
             svg={svg}
-            error={[saveError, error].filter(Boolean).join('\n\n')}
+            error={[saveError, fileError, error].filter(Boolean).join('\n\n')}
             zoom={zoom}
             onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
             stats={docStats(source, pageBoxes(svg).length)}

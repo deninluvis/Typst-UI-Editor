@@ -1,4 +1,4 @@
-// Document list kept in localStorage: docs = [{ id, text, updated }], plus the open doc's id.
+// Documents: { id, text, updated }. Stored by store.js.
 
 // Name shown in the sidebar: first heading, else first non-code line, else "Untitled".
 export function docTitle(text) {
@@ -12,18 +12,6 @@ export function docTitle(text) {
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
 export const newDoc = (text = '') => ({ id: newId(), text, updated: Date.now() })
-
-export function loadDocs(storage, fallbackText) {
-  let docs = JSON.parse(storage.getItem('docs') ?? 'null')
-  if (!docs?.length) docs = [newDoc(storage.getItem('doc') ?? fallbackText)] // `doc` = single-document version
-  const saved = storage.getItem('currentId')
-  return { docs, currentId: docs.some((d) => d.id === saved) ? saved : docs[0].id }
-}
-
-export function saveDocs(storage, docs, currentId) {
-  storage.setItem('docs', JSON.stringify(docs))
-  storage.setItem('currentId', currentId)
-}
 
 export function removeDoc(docs, id) {
   const left = docs.filter((d) => d.id !== id)

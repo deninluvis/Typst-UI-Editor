@@ -2,10 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import App from './App.jsx'
+import { TEMPLATES } from './data/templates.js'
+import { openStore } from './lib/store.js'
+
+const store = await openStore(indexedDB, localStorage, TEMPLATES.find((t) => t.name === 'welcome').text)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <App store={store} />
   </StrictMode>,
 )
 

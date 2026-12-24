@@ -70,7 +70,8 @@ src/
   lib/
     typst.js              Typst compiler (preview, PDF, image files, heading positions)
     typstSyntax.js        Typst syntax highlighting rules
-    docs.js               document list storage (+ migration from the single-document version)
+    docs.js               document titles, new and removed documents
+    store.js              saves documents and project files in IndexedDB (+ migration from localStorage)
     jump.js               maps a preview click to a source line
     pageSetup.js          dialog settings ⇄ the managed #set block
     math.js               where $…$ math is, and how palette items are inserted
@@ -104,5 +105,6 @@ Planned features, one section per Claude session: see [docs/ROADMAP.md](docs/ROA
 
 ## Notes
 - The Typst compiler is a large download (~38 MB uncompressed), so the first load is slow. Enable gzip/brotli on your host.
-- Images, fonts and other project files are stored in the browser's localStorage (about 5 MB in total). Larger files still work until the page is reloaded; export a .zip to keep them.
+- Documents and project files are stored in the browser's IndexedDB. The limit is set by the browser and the free disk space, usually far above the old 5 MB; Settings → Storage shows what is free. Data from older versions (localStorage) is moved over the first time the app opens.
+- Browser storage belongs to one browser on one device, and clearing site data deletes it. Export everything (.zip) now and then as a backup.
 - Fonts are fetched from `cdn.jsdelivr.net` and packages from `packages.typst.org` the first time, so an internet connection is needed then.

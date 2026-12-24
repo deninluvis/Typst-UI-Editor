@@ -3,7 +3,7 @@ import { ExternalLink, X } from 'lucide-react'
 import { FONTS, SIZES } from '../data/format.js'
 import { TOOLS } from '../data/tools.js'
 import { LANGS, PAPERS, langName } from './PageSetup.jsx'
-import { SETTINGS_DEFAULTS, storageUsage } from '../lib/settings.js'
+import { SETTINGS_DEFAULTS, formatSize, storageUsage } from '../lib/settings.js'
 
 const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 const SHORTCUTS = [
@@ -18,17 +18,17 @@ const SHORTCUTS = [
   ['← / → on the divider', 'Resize the editor and preview'],
   ['Esc', 'Close a dialog or the autocomplete list'],
 ]
-// shortcut: localStorage limits are per browser (about 5 million characters in Chrome and Firefox); shown as an estimate.
-const kb = (chars) => (chars > 0 && chars < 1024 ? 'under 1 KB' : `${Math.round(chars / 1024).toLocaleString()} KB`)
 
-export default function SettingsDialog({ open, settings, onChange, onExportAll, onClearAll, onClose }) {
+export default function SettingsDialog({ open, settings, docs, files, onChange, onExportAll, onClearAll, onClose }) {
   const ref = useRef(null)
-  const [usage, setUsage] = useState(null)
+  const [free, setFree] = useState(null) // bytes the browser still allows; null = it does not say
+  const usage = open && storageUsage(docs, files, localStorage)
   useEffect(() => {
     const d = ref.current
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
-    if (open) setUsage(storageUsage(localStorage))
+    // Missing on plain-http addresses other than localhost.
+    if (open) navigator.storage?.estimate?.().then((e) => setFree(Math.max(0, e.quota - e.usage)), () => {})
   }, [open])
 
   const set = (key, value) => onChange({ ...settings, [key]: value })
@@ -98,10 +98,11 @@ export default function SettingsDialog({ open, settings, onChange, onExportAll, 
           <legend>Storage</legend>
           {usage && (
             <dl className="usage" aria-label="Storage used">
-              <dt>Documents</dt><dd>{kb(usage.documents)}</dd>
-              <dt>Project files</dt><dd>{kb(usage.files)}</dd>
-              <dt>Settings and layout</dt><dd>{kb(usage.other)}</dd>
-              <dt>Total</dt><dd><b>{kb(usage.total)}</b> of about 5 MB</dd>
+              <dt>Documents</dt><dd>{formatSize(usage.documents)}</dd>
+              <dt>Project files</dt><dd>{formatSize(usage.files)}</dd>
+              <dt>Settings and layout</dt><dd>{formatSize(usage.other)}</dd>
+              <dt>Total</dt><dd><b>{formatSize(usage.total)}</b></dd>
+              {free !== null && <><dt>Free in this browser</dt><dd>about {formatSize(free)}</dd></>}
             </dl>
           )}
           <button className="link" onClick={onExportAll}>Export everything (.zip)</button>

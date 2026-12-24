@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SETTINGS_DEFAULTS, loadSettings, newDocText, saveSettings, storageUsage } from './settings.js'
+import { SETTINGS_DEFAULTS, formatSize, loadSettings, newDocText, saveSettings, storageUsage } from './settings.js'
 import { readSetup } from './pageSetup.js'
 
 const memory = (init = {}) => {
@@ -34,7 +34,12 @@ test('new documents are blank with the standard setup, else start with the manag
   assert.deepEqual([setup.paper, setup.font, setup.size, setup.lang], ['us-letter', 'New Computer Modern', 12, 'de'])
 })
 
-test('storage usage by area, counted in characters of keys and values', () => {
-  const m = memory({ docs: 'x'.repeat(100), images: 'y'.repeat(50), settings: '{}', split: '50' })
-  assert.deepEqual(storageUsage(m), { documents: 104, files: 56, other: 17, total: 177 })
+test('storage usage by area, counted in characters', () => {
+  const docs = [{ id: 'a', text: 'x'.repeat(100) }, { id: 'b', text: 'x'.repeat(20) }]
+  const used = storageUsage(docs, { '/a.png': 'y'.repeat(50) }, memory({ settings: '{}', split: '50' }))
+  assert.deepEqual(used, { documents: 120, files: 50, other: 17, total: 187 })
+})
+
+test('sizes are shown in the unit that fits', () => {
+  assert.deepEqual([0, 10, 2048, 5.5 * 1024 ** 2, 3 * 1024 ** 3].map(formatSize), ['0 KB', 'under 1 KB', '2 KB', '5.5 MB', '3.0 GB'])
 })
