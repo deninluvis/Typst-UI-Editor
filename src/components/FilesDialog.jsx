@@ -6,7 +6,7 @@ const KIND_NAMES = { image: 'Image', font: 'Font', source: 'Bibliography', data:
 const kb = (url) => `${Math.max(1, Math.round((url.length * 3) / 4 / 1024))} KB`
 
 // Project files (shared by every document) and the other documents, each with a button that inserts markup using it.
-export default function FilesDialog({ open, files, families, docs, paths, currentId, fontsPending, onUpload, onInsert, onDelete, onExport, onImport, onClose }) {
+export default function FilesDialog({ open, files, families, docs, paths, currentId, fontsPending, error, onUpload, onInsert, onDelete, onExport, onImport, onClose }) {
   const ref = useRef(null)
   useEffect(() => {
     const d = ref.current
@@ -26,6 +26,7 @@ export default function FilesDialog({ open, files, families, docs, paths, curren
         <button className="link" onClick={onExport}><Download size={16} /> Export project (.zip)</button>
         <button className="link" onClick={onImport}><FileUp size={16} /> Import project (.zip)</button>
       </div>
+      {error && <p className="setup-warning files-error" role="alert">{error}</p>}
       {fontsPending && (
         <p className="setup-warning">
           New fonts are loaded when the page starts.

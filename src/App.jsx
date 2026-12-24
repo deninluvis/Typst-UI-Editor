@@ -7,7 +7,7 @@ import FormatBar from './components/FormatBar.jsx'
 import PageSetup from './components/PageSetup.jsx'
 import TableBuilder from './components/TableBuilder.jsx'
 import FilesDialog from './components/FilesDialog.jsx'
-import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip } from './lib/project.js'
+import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip, stillUnsaved } from './lib/project.js'
 import { findLabels } from './lib/refs.js'
 import MathPanel from './components/MathPanel.jsx'
 import PalettePanel from './components/PalettePanel.jsx'
@@ -51,7 +51,11 @@ export default function App({ store }) {
   const [error, setError] = useState('')
   const [diagnostics, setDiagnostics] = useState([])
   const [saveError, setSaveError] = useState(store.error) // kept apart from compile errors so a good compile cannot hide it
-  const [fileError, setFileError] = useState('') // a project file that was not kept
+  const [unsaved, setUnsaved] = useState({ paths: [], cause: null }) // project files whose last change was not kept
+  const fileError = unsaved.paths.length
+    ? saveProblem(unsaved.cause, `changes to ${unsaved.paths.join(', ')} are lost after a reload`, 'Export the project (.zip) to keep them.')
+    : ''
+  const [importError, setImportError] = useState('')
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
   const [setupOpen, setSetupOpen] = useState(false)
@@ -109,7 +113,7 @@ export default function App({ store }) {
       )
     }, settings.previewDelay)
     return () => { clearTimeout(t); live = false }
-  }, [source]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, files]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function keepDocs() {
     writing.current++
@@ -257,12 +261,14 @@ export default function App({ store }) {
     for (const path of removed) delete next[path]
     if (Object.keys(added).some((p) => fileKind(p) === 'font')) setFontsPending(true)
     setFiles(next)
+    setImportError('')
+    const changed = [...Object.keys(added), ...removed]
     writing.current++
     try {
       await store.saveFiles(added, removed)
-      setFileError('')
+      setUnsaved((u) => ({ ...u, paths: stillUnsaved(u.paths, changed, true) }))
     } catch (e) {
-      setFileError(saveProblem(e, 'the last change to project files is lost after a reload', 'Export the project (.zip) to keep it.'))
+      setUnsaved((u) => ({ paths: stillUnsaved(u.paths, changed, false), cause: e }))
     } finally {
       writing.current--
     }
@@ -287,7 +293,13 @@ export default function App({ store }) {
   }
 
   async function importProject() {
-    const zip = readProjectZip(new Uint8Array(await (await pickFile('.zip')).arrayBuffer()))
+    const file = await pickFile('.zip')
+    let zip
+    try {
+      zip = readProjectZip(new Uint8Array(await file.arrayBuffer()))
+    } catch (e) {
+      return setImportError(`${file.name} was not imported: ${e.message}. Nothing was changed.`)
+    }
     saveFiles(Object.fromEntries(Object.entries(zip.files).map(([p, bytes]) => [p, bytesDataUrl(bytes)])))
     const added = zip.docs.map((text) => newDoc(text))
     if (added.length) setStore((s) => ({ docs: [...added, ...s.docs], currentId: added[0].id }))
@@ -436,12 +448,13 @@ export default function App({ store }) {
         paths={paths}
         currentId={currentId}
         fontsPending={fontsPending}
+        error={[importError, fileError].filter(Boolean).join('\n\n')}
         onUpload={uploadFiles}
         onInsert={insertFile}
         onDelete={deleteFile}
         onExport={() => download(projectZip(docs, files), 'typst-project.zip', 'application/zip')}
         onImport={importProject}
-        onClose={() => setFilesOpen(false)}
+        onClose={() => { setFilesOpen(false); setImportError('') }}
       />
       <TableBuilder
         open={tableOpen}
