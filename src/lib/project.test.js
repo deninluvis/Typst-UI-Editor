@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip } from './project.js'
+import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip, stillUnsaved } from './project.js'
 
 // A minimal font: offset table with one 'name' table holding the given [nameID, platformID, text] records.
 function fakeFont(records) {
@@ -68,4 +68,19 @@ test('project zip round trip', () => {
   assert.deepEqual(back.docs, ['= Intro\nHi'])
   assert.deepEqual(Object.keys(back.files).sort(), ['/images/a.png', '/refs.bib'])
   assert.deepEqual([...back.files['/images/a.png']], [0, 1, 2])
+})
+
+test('a .zip that cannot be imported says why', () => {
+  assert.throws(() => readProjectZip(new TextEncoder().encode('this is not a zip')), /not a \.zip file, or it is damaged/)
+  const good = projectZip([{ id: 'a', text: '= Intro' }], {})
+  assert.throws(() => readProjectZip(good.subarray(0, good.length - 30)), /damaged/)
+  assert.throws(() => readProjectZip(projectZip([], {})), /no files/)
+})
+
+test('a file that was not kept stays unsaved until that same file is saved or deleted', () => {
+  const lost = stillUnsaved([], ['/big.bin'], false)
+  assert.deepEqual(lost, ['/big.bin'])
+  assert.deepEqual(stillUnsaved(lost, ['/small.csv'], true), ['/big.bin'])
+  assert.deepEqual(stillUnsaved(lost, ['/big.bin'], false), ['/big.bin'])
+  assert.deepEqual(stillUnsaved(lost, ['/big.bin'], true), [])
 })

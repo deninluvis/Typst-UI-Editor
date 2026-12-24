@@ -81,13 +81,27 @@ export function projectZip(docs, files) {
   return zipSync(entries)
 }
 
+// Paths whose last change is not in storage, after a save of the `changed` paths succeeded or failed.
+export const stillUnsaved = (unsaved, changed, ok) =>
+  [...unsaved.filter((p) => !changed.includes(p)), ...(ok ? [] : changed)]
+
+function unzip(bytes) {
+  try {
+    return unzipSync(bytes)
+  } catch {
+    throw new Error('it is not a .zip file, or it is damaged')
+  }
+}
+
 // → { docs: [text], files: { path: bytes } }. Loose .typ files count as documents, other loose files as files.
+// Throws an Error whose message can be shown when there is nothing to import.
 export function readProjectZip(bytes) {
   const out = { docs: [], files: {} }
-  for (const [name, data] of Object.entries(unzipSync(bytes))) {
+  for (const [name, data] of Object.entries(unzip(bytes))) {
     if (name.endsWith('/')) continue
     if (name.endsWith('.typ') && !name.startsWith('files/')) out.docs.push(strFromU8(data))
     else out.files[`/${name.replace(/^files\//, '')}`] = data
   }
+  if (!out.docs.length && !Object.keys(out.files).length) throw new Error('it has no files in it')
   return out
 }

@@ -126,6 +126,85 @@ test('saving one tab keeps documents added in another', async () => {
   assert.deepEqual(texts(await openStore(idb, memory(), '')).sort(), ['a2', 'b'])
 })
 
+// Two tabs on one storage. `hear` delivers saves to the other tab, as BroadcastChannel does.
+async function twoTabs(hear = true) {
+  const idb = new IDBFactory()
+  const doc = newDoc('base')
+  await (await openStore(idb, memory(), '')).saveDocs([doc], doc.id)
+  const channels = [{}, {}]
+  channels.forEach((c, i) => { c.postMessage = () => hear && setTimeout(() => channels[1 - i].onmessage()) })
+  const tabs = await Promise.all(channels.map(async (channel) => {
+    const store = await openStore(idb, memory(), '', channel)
+    const tab = { store, docs: store.docs, conflicts: 0 }
+    store.listen(() => tab.docs, (docs, conflict) => { tab.docs = docs; tab.conflicts += conflict })
+    tab.edit = (text) => { tab.docs = tab.docs.map((d) => (d.id === doc.id ? { ...d, text } : d)) }
+    tab.save = () => store.saveDocs(tab.docs, doc.id)
+    tab.text = () => tab.docs.find((d) => d.id === doc.id)?.text
+    return tab
+  }))
+  await settle()
+  return { idb, doc, tabs, stored: async () => texts(await openStore(idb, memory(), '')).sort() }
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
+
+test('a tab shows what another tab saved, so both edits are kept', async () => {
+  const { tabs: [one, two], stored } = await twoTabs()
+  one.edit('base +1')
+  await one.save()
+  await settle()
+  assert.equal(two.text(), 'base +1')
+  assert.ok(two.store.isSaved(two.docs, two.docs[0].id))
+  two.edit(`${two.text()} +2`)
+  await two.save()
+  await settle()
+  assert.equal(one.text(), 'base +1 +2')
+  assert.deepEqual(await stored(), ['base +1 +2'])
+})
+
+for (const hear of [true, false]) {
+  test(`unsaved edits to one document in two tabs are both kept (tabs ${hear ? '' : 'do not '}hear each other)`, async () => {
+    const { tabs: [one, two], stored } = await twoTabs(hear)
+    one.edit('mine')
+    two.edit('theirs')
+    await two.save()
+    await settle()
+    assert.equal(one.text(), 'mine') // unsaved text is not replaced
+    await one.save()
+    await settle()
+    assert.deepEqual(await stored(), ['mine', 'theirs'])
+    assert.equal(one.conflicts, 1)
+    assert.deepEqual(one.docs.map((d) => d.text).sort(), ['mine', 'theirs'])
+    await one.save()
+    assert.equal((await stored()).length, 2) // no further copies
+  })
+}
+
+test('a document deleted in one tab goes from the other, unless it has unsaved edits there', async () => {
+  const { doc, tabs: [one, two], stored } = await twoTabs()
+  const other = newDoc('other')
+  one.docs = [other, ...one.docs]
+  await one.save()
+  await settle()
+  assert.equal(two.docs.length, 2)
+  two.docs = two.docs.map((d) => (d.id === other.id ? { ...d, text: 'other edited' } : d))
+  one.docs = []
+  await one.save()
+  await settle()
+  assert.deepEqual(two.docs.map((d) => d.text), ['other edited'])
+  assert.ok(!two.docs.some((d) => d.id === doc.id))
+  await two.save()
+  assert.deepEqual(await stored(), ['other edited'])
+})
+
+test('deleting a document keeps text another tab saved that this tab never saw', async () => {
+  const { tabs: [one, two], stored } = await twoTabs(false)
+  two.edit('newer')
+  await two.save()
+  one.docs = [newDoc('left')]
+  await one.save()
+  assert.deepEqual(await stored(), ['left', 'newer'])
+})
+
 test('files can be removed, and a failed file save rejects', async () => {
   const idb = new IDBFactory()
   const s = await openStore(idb, memory(), '')

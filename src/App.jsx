@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import Toolbar from './components/Toolbar.jsx'
 import SourceEditor from './components/SourceEditor.jsx'
 import Preview from './components/Preview.jsx'
@@ -7,7 +8,7 @@ import FormatBar from './components/FormatBar.jsx'
 import PageSetup from './components/PageSetup.jsx'
 import TableBuilder from './components/TableBuilder.jsx'
 import FilesDialog from './components/FilesDialog.jsx'
-import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip } from './lib/project.js'
+import { docPaths, fileKind, folderFor, fontFamily, insertFor, projectZip, readProjectZip, stillUnsaved } from './lib/project.js'
 import { findLabels } from './lib/refs.js'
 import MathPanel from './components/MathPanel.jsx'
 import PalettePanel from './components/PalettePanel.jsx'
@@ -35,10 +36,15 @@ const saveProblem = (e, what, advice) =>
 
 // `store` is the opened browser storage (lib/store.js).
 export default function App({ store }) {
-  const [{ docs, currentId }, setStore] = useState({ docs: store.docs, currentId: store.currentId })
+  const [{ docs, currentId }, setState] = useState({ docs: store.docs, currentId: store.currentId })
+  const latest = useRef({ docs, currentId }) // never behind the last change, unlike the rendered state
+  const setStore = (change) => setState((latest.current = change(latest.current)))
+  const currentText = () => latest.current.docs.find((d) => d.id === latest.current.currentId).text
   const source = docs.find((d) => d.id === currentId).text
-  const setSource = (text) =>
+  const setSource = (text) => {
+    if (text === currentText()) return // the editor was given text from another tab
     setStore((s) => ({ ...s, docs: s.docs.map((d) => (d.id === s.currentId ? { ...d, text, updated: Date.now() } : d)) }))
+  }
   const [sidebarOpen, setSidebarOpen] = useState(() => matchMedia('(min-width: 761px)').matches)
   // Project files (images, sources, fonts, data) as data URLs so they survive a reload: { "/images/cat.png": "data:…" }.
   const [files, setFiles] = useState(store.files)
@@ -51,7 +57,13 @@ export default function App({ store }) {
   const [error, setError] = useState('')
   const [diagnostics, setDiagnostics] = useState([])
   const [saveError, setSaveError] = useState(store.error) // kept apart from compile errors so a good compile cannot hide it
-  const [fileError, setFileError] = useState('') // a project file that was not kept
+  const [unsaved, setUnsaved] = useState({ paths: [], cause: null }) // project files whose last change was not kept
+  const fileError = unsaved.paths.length
+    ? saveProblem(unsaved.cause, `changes to ${unsaved.paths.join(', ')} are lost after a reload`, 'Export the project (.zip) to keep them.')
+    : ''
+  const [importError, setImportError] = useState('')
+  const [conflictNote, setConflictNote] = useState('') // shown until another document is opened
+  const [pulls, setPulls] = useState(0) // times another tab changed the documents
   const [status, setStatus] = useState('compiling')
   const [zoom, setZoom] = useState(100)
   const [setupOpen, setSetupOpen] = useState(false)
@@ -73,8 +85,6 @@ export default function App({ store }) {
   const loaded = useRef(false)
   const clearing = useRef(false)
   const writing = useRef(0) // saves still on their way to storage
-  const latestDocs = useRef(docs)
-  latestDocs.current = docs
   const [cursor, setCursor] = useState(0)
   const [eqSvg, setEqSvg] = useState('')
   const equation = mathOpen ? mathAt(source, cursor) : null
@@ -88,10 +98,10 @@ export default function App({ store }) {
     for (const [path, url] of Object.entries(files)) addFile(path, dataUrlBytes(url))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Other documents can be #include-d; they only change while open, so mapping them on a switch is enough.
+  // Other documents can be #include-d; they only change while open or in another tab.
   useEffect(() => {
     for (const d of docs) if (d.id !== currentId) addFile(paths[d.id], new TextEncoder().encode(d.text))
-  }, [currentId, docs.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentId, docs.length, pulls]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setStatus('compiling')
@@ -109,14 +119,14 @@ export default function App({ store }) {
       )
     }, settings.previewDelay)
     return () => { clearTimeout(t); live = false }
-  }, [source]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, files]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function keepDocs() {
     writing.current++
     try {
       await store.saveDocs(docs, currentId)
       setSaveError('')
-      if (latestDocs.current === docs) setDirty(false) // else there are newer changes already
+      if (latest.current.docs === docs) setDirty(false) // else there are newer changes already
     } catch (e) {
       setSaveError(saveProblem(e, 'recent changes are not saved', 'Save a .typ file, then delete documents or files you no longer need.'))
     } finally {
@@ -125,9 +135,28 @@ export default function App({ store }) {
   }
   useEffect(() => {
     if (settings.autosave) keepDocs()
-    else if (loaded.current) setDirty(true)
+    else if (loaded.current) setDirty(!store.isSaved(docs, currentId))
     loaded.current = true
   }, [docs, currentId, settings.autosave]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Shows what other tabs saved, also in the open document.
+  useEffect(() => store.listen(() => latest.current.docs, (merged, conflict) => {
+    if (clearing.current) return
+    if (conflict) setConflictNote('A document was also changed in another tab. Both versions are kept in the document list.')
+    const before = latest.current.currentId
+    const text = currentText()
+    // Rendered at once, so that the editor below shows the current document.
+    flushSync(() => {
+      setPulls((n) => n + 1)
+      setStore((s) => {
+        const left = merged.length ? merged : [newDoc()]
+        return { docs: left, currentId: left.some((d) => d.id === s.currentId) ? s.currentId : left[0].id }
+      })
+    })
+    if (latest.current.currentId !== before || currentText() === text) return
+    const view = viewRef.current
+    view.dispatch({ changes: minimalChange(view.state.doc.toString(), currentText()) })
+  }), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const warn = (e) => {
@@ -257,12 +286,14 @@ export default function App({ store }) {
     for (const path of removed) delete next[path]
     if (Object.keys(added).some((p) => fileKind(p) === 'font')) setFontsPending(true)
     setFiles(next)
+    setImportError('')
+    const changed = [...Object.keys(added), ...removed]
     writing.current++
     try {
       await store.saveFiles(added, removed)
-      setFileError('')
+      setUnsaved((u) => ({ ...u, paths: stillUnsaved(u.paths, changed, true) }))
     } catch (e) {
-      setFileError(saveProblem(e, 'the last change to project files is lost after a reload', 'Export the project (.zip) to keep it.'))
+      setUnsaved((u) => ({ paths: stillUnsaved(u.paths, changed, false), cause: e }))
     } finally {
       writing.current--
     }
@@ -287,7 +318,13 @@ export default function App({ store }) {
   }
 
   async function importProject() {
-    const zip = readProjectZip(new Uint8Array(await (await pickFile('.zip')).arrayBuffer()))
+    const file = await pickFile('.zip')
+    let zip
+    try {
+      zip = readProjectZip(new Uint8Array(await file.arrayBuffer()))
+    } catch (e) {
+      return setImportError(`${file.name} was not imported: ${e.message}. Nothing was changed.`)
+    }
     saveFiles(Object.fromEntries(Object.entries(zip.files).map(([p, bytes]) => [p, bytesDataUrl(bytes)])))
     const added = zip.docs.map((text) => newDoc(text))
     if (added.length) setStore((s) => ({ docs: [...added, ...s.docs], currentId: added[0].id }))
@@ -436,12 +473,13 @@ export default function App({ store }) {
         paths={paths}
         currentId={currentId}
         fontsPending={fontsPending}
+        error={[importError, fileError].filter(Boolean).join('\n\n')}
         onUpload={uploadFiles}
         onInsert={insertFile}
         onDelete={deleteFile}
         onExport={() => download(projectZip(docs, files), 'typst-project.zip', 'application/zip')}
         onImport={importProject}
-        onClose={() => setFilesOpen(false)}
+        onClose={() => { setFilesOpen(false); setImportError('') }}
       />
       <TableBuilder
         open={tableOpen}
@@ -462,6 +500,7 @@ export default function App({ store }) {
             currentId={currentId}
             onSelect={(id) => {
             setStore((s) => ({ ...s, currentId: id }))
+            setConflictNote('')
             if (!matchMedia('(min-width: 761px)').matches) setSidebarOpen(false) // sidebar covers the editor on phones
           }}
             onNew={() => addDocument(newDocText(settings.newDoc))}
@@ -486,7 +525,7 @@ export default function App({ store }) {
           />
           <Preview
             svg={svg}
-            error={[saveError, fileError, error].filter(Boolean).join('\n\n')}
+            error={[saveError, conflictNote, fileError, error].filter(Boolean).join('\n\n')}
             zoom={zoom}
             onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
             stats={docStats(source, pageBoxes(svg).length)}

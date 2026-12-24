@@ -40,18 +40,49 @@ async function readAll(db) {
   return { docs, files: Object.fromEntries(paths.map((p, i) => [p, urls[i]])), currentId }
 }
 
-// Writes only what differs from `saved`, so other tabs' documents are left alone.
-function writeDocs(db, saved, docs, currentId) {
+const byId = (docs) => new Map(docs.map((d) => [d.id, d]))
+
+// Writes only what differs from `saved`, so other tabs' documents are left alone. Text that another tab
+// stored since `saved` was read is never lost: it is kept as a copy, or not deleted.
+async function writeDocs(db, saved, docs, currentId) {
   const tx = db.transaction(['docs', 'meta'], 'readwrite')
-  const old = new Map(saved.map((d) => [d.id, d]))
-  for (const d of docs) {
-    if (old.get(d.id) !== d) tx.objectStore('docs').put(d)
-    old.delete(d.id)
-  }
-  for (const id of old.keys()) tx.objectStore('docs').delete(id)
+  const store = tx.objectStore('docs')
+  const base = byId(saved)
+  const now = byId(docs)
+  const changed = [...new Set([...base.keys(), ...now.keys()])].filter((id) => base.get(id) !== now.get(id))
+  const stored = await Promise.all(changed.map((id) => result(store.get(id))))
+  let conflict = false
+  changed.forEach((id, i) => {
+    const mine = now.get(id)
+    const theirs = stored[i]
+    const clash = theirs && theirs.text !== base.get(id)?.text && theirs.text !== mine?.text
+    conflict ||= !!clash
+    if (mine) {
+      if (clash) store.put({ ...newDoc(theirs.text), updated: theirs.updated })
+      store.put(mine)
+    } else if (!clash) store.delete(id)
+  })
   tx.objectStore('meta').put(docs.map((d) => d.id), 'order')
   tx.objectStore('meta').put(currentId, 'currentId')
-  return finished(tx)
+  await finished(tx)
+  return { changed: changed.length > 0, conflict }
+}
+
+// Brings what other tabs `stored` into this tab's `docs`, except where this tab has changes since `saved`.
+// Those keep their old base in the returned `saved`, so that writeDocs still sees the conflict.
+function mergeStored(docs, saved, stored) {
+  const local = byId(docs)
+  const base = byId(saved)
+  const unsaved = (id) => local.get(id) !== base.get(id)
+  const fresh = stored.map((d) => (base.get(d.id)?.text === d.text ? base.get(d.id) : d))
+  const freshById = byId(fresh)
+  return {
+    docs: [
+      ...fresh.filter((d) => !local.has(d.id) && !base.has(d.id)),
+      ...docs.map((d) => (unsaved(d.id) ? d : freshById.get(d.id))).filter(Boolean),
+    ],
+    saved: fresh.map((d) => (unsaved(d.id) ? base.get(d.id) : d)).filter(Boolean),
+  }
 }
 
 function writeFiles(db, added, removed) {
@@ -78,7 +109,8 @@ function readLegacy(local) {
 }
 
 // Loads everything, moving localStorage data over first. Never rejects: `error` says what went wrong.
-export async function openStore(idb, local, fallbackText) {
+// `channel` (a BroadcastChannel) tells other tabs about saves.
+export async function openStore(idb, local, fallbackText, channel) {
   const legacy = readLegacy(local)
   let db
   let error = ''
@@ -116,8 +148,33 @@ export async function openStore(idb, local, fallbackText) {
     return db
   }
 
+  const openId = docs.some((d) => d.id === wanted) ? wanted : docs[0].id
+  let savedId = openId
+  const isSaved = (list, id) => {
+    const base = byId(saved)
+    return id === savedId && list.length === saved.length && list.every((d) => base.get(d.id) === d)
+  }
+
   let next = null
   let running = null
+  let listener = null // { getDocs, onDocs }
+
+  // Reads what other tabs stored. `conflict`: this tab's own save just met another tab's text.
+  async function pull(conflict = false) {
+    if (!db || !listener) return
+    let stored
+    do { // a save meanwhile would make `saved` out of date
+      await running?.catch(() => {})
+      stored = (await readAll(db)).docs
+    } while (running)
+    const merged = mergeStored(listener.getDocs(), saved, stored)
+    saved = merged.saved
+    listener.onDocs(merged.docs, conflict)
+  }
+  // A failed read is harmless: the next save still finds the conflict.
+  const tryPull = (conflict) => pull(conflict).catch(() => {})
+  if (channel) channel.onmessage = () => tryPull()
+
   async function saveQueued() {
     await Promise.resolve() // so `running` is set before this can finish
     try {
@@ -125,8 +182,13 @@ export async function openStore(idb, local, fallbackText) {
         const job = next
         next = null
         try {
-          await writeDocs(needDb(), saved, job.docs, job.currentId)
+          needDb()
+          if (isSaved(job.docs, job.currentId)) continue // also stops tabs from answering each other forever
+          const { changed, conflict } = await writeDocs(db, saved, job.docs, job.currentId)
           saved = job.docs
+          savedId = job.currentId
+          if (changed) channel?.postMessage('saved')
+          if (conflict) tryPull(true)
         } catch (e) {
           if (!next) throw e // else the newer save covers these changes too
         }
@@ -139,8 +201,15 @@ export async function openStore(idb, local, fallbackText) {
   return {
     docs,
     files,
-    currentId: docs.some((d) => d.id === wanted) ? wanted : docs[0].id,
+    currentId: openId,
     error,
+    isSaved,
+    // `onDocs(docs, conflict)` gets the new list when another tab changed something; `getDocs` returns this tab's.
+    listen(getDocs, onDocs) {
+      listener = { getDocs, onDocs }
+      tryPull() // anything saved while this tab was loading
+      return () => { listener = null }
+    },
     // One save at a time; while one runs only the latest request is kept. Resolves when it is stored.
     saveDocs(docs, currentId) {
       next = { docs, currentId }

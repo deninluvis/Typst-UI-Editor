@@ -47,6 +47,10 @@ Open the editor in Chrome, Edge or Safari and choose *Install app* (or *Add to H
 
 Other commands: `npm test` (unit tests), `npm run build` (production build in `dist/`), `npm run lint`.
 
+## Publish on GitHub Pages
+
+`.github/workflows/deploy.yml` builds the app and publishes it on every push to `main`. One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. The site is then at `https://<user>.github.io/<repo>/`.
+
 ## Project structure
 ```
 index.html                page shell
