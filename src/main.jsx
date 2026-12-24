@@ -5,7 +5,7 @@ import App from './App.jsx'
 import { TEMPLATES } from './data/templates.js'
 import { openStore } from './lib/store.js'
 
-const store = await openStore(indexedDB, localStorage, TEMPLATES.find((t) => t.name === 'welcome').text)
+const store = await openStore(indexedDB, localStorage, TEMPLATES.find((t) => t.name === 'welcome').text, new BroadcastChannel('typst-editor'))
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
