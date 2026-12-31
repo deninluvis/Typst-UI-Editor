@@ -43,3 +43,8 @@ test('storage usage by area, counted in characters', () => {
 test('sizes are shown in the unit that fits', () => {
   assert.deepEqual([0, 10, 2048, 5.5 * 1024 ** 2, 3 * 1024 ** 3].map(formatSize), ['0 KB', 'under 1 KB', '2 KB', '5.5 MB', '3.0 GB'])
 })
+
+test('base64 project files count as the bytes they are stored as', () => {
+  const used = storageUsage([], { '/a.png': 'data:image/png;base64,' + 'A'.repeat(400) }, memory())
+  assert.equal(used.files, 300)
+})

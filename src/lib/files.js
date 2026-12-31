@@ -2,10 +2,10 @@
 export const dataUrlBytes = (url) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
 export const dataUrlText = (url) => new TextDecoder().decode(dataUrlBytes(url))
 
-export function bytesDataUrl(bytes) {
+export function bytesDataUrl(bytes, type = 'application/octet-stream') {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return `data:application/octet-stream;base64,${btoa(s)}`
+  return `data:${type};base64,${btoa(s)}`
 }
 
 export const readDataUrl = (file) =>
