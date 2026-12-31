@@ -19,6 +19,8 @@ import { openSearchPanel } from '@codemirror/search'
 import { isolateHistory } from '@codemirror/commands'
 import { editDoc } from './lib/history.js'
 import { entryScript, newVersionReady } from './lib/update.js'
+import { shortcutsFor } from './lib/shortcuts.js'
+import { TOOLS } from './data/tools.js'
 import { loadSettings, newDocText, saveSettings } from './lib/settings.js'
 import { DRAW_GROUPS } from './data/draw.js'
 import { SCRIPT_GROUPS } from './data/scripting.js'
@@ -89,6 +91,7 @@ export default function App({ store }) {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [updateReady, setUpdateReady] = useState(false) // a newer deploy is on the server
   const [settings, setSettings] = useState(() => loadSettings(localStorage))
+  const keys = shortcutsFor(TOOLS, settings.shortcuts)
   const [dirty, setDirty] = useState(false) // changes not yet kept, when autosave is off
   const loaded = useRef(false)
   const clearing = useRef(false)
@@ -441,6 +444,7 @@ export default function App({ store }) {
   return (
     <div className="app">
       <Toolbar
+        keys={keys}
         status={saveError || fileError || dirty ? 'unsaved' : status}
         onTool={applyTool}
         sidebarOpen={sidebarOpen}
@@ -561,7 +565,7 @@ export default function App({ store }) {
           />
         )}
         <main className="panes" data-pane={pane} ref={panesRef} style={{ '--split': `${split}%` }}>
-          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} lineWrap={settings.lineWrap} lineNumbers={settings.lineNumbers} fontSize={settings.editorFontSize} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={settings.autosave ? saveFile : keepDocs} />
+          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} lineWrap={settings.lineWrap} lineNumbers={settings.lineNumbers} fontSize={settings.editorFontSize} assist={settings.assist} spellcheck={settings.spellcheck} keys={keys} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={settings.autosave ? saveFile : keepDocs} />
           <div
             className="resizer"
             role="separator"

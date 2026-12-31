@@ -1,6 +1,9 @@
 import { Settings, Download, FolderOpen, FolderTree, Image, Shapes, Braces, Package, LayoutTemplate, PanelLeft, Pi, Save, Settings2, Search, History, Ellipsis } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
 import { TEMPLATES } from '../data/templates.js'
+import { keyLabel, toolName } from '../lib/shortcuts.js'
+
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform)
 
 const ICON = { size: 17, strokeWidth: 2 }
 
@@ -36,7 +39,7 @@ function ExportSelect({ onExport, className }) {
   )
 }
 
-export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, onFind, onHistory, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport, onSettings }) {
+export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, onFind, onHistory, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport, onSettings }) {
   // Document-level actions: icons on wide screens, the More menu on phones.
   const actions = [
     { title: 'Open .typ file', icon: FolderOpen, onClick: onOpen },
@@ -78,7 +81,7 @@ export default function Toolbar({ status, sidebarOpen, onToggleSidebar, onTool, 
         {TOOLS.map((tool, i) => (
           <span key={tool.title} className="tool-wrap">
             {i > 0 && TOOLS[i - 1].group !== tool.group && <span className="divider" />}
-            <IconButton title={tool.title} icon={tool.icon} onClick={() => onTool(tool)} />
+            <IconButton title={keys[toolName(tool)] ? `${tool.title} (${keyLabel(keys[toolName(tool)], MAC)})` : tool.title} icon={tool.icon} onClick={() => onTool(tool)} />
           </span>
         ))}
         <button className={`tool ${mathOpen ? 'on' : ''}`} title="Math palette" aria-label="Math palette" aria-pressed={mathOpen} onClick={onToggleMath}>

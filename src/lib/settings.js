@@ -8,6 +8,9 @@ export const SETTINGS_DEFAULTS = {
   lineNumbers: true,
   autosave: true,
   previewDelay: 300, // ms after the last keystroke
+  assist: true, // autocomplete and hover help
+  spellcheck: true, // the browser's spell checker, on prose only
+  shortcuts: {}, // changed formatting shortcuts, see lib/shortcuts.js
   newDoc: { paper: DEFAULTS.paper, font: DEFAULTS.font, size: DEFAULTS.size, lang: DEFAULTS.lang },
 }
 

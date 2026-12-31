@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { basicSetup } from 'codemirror'
-import { EditorView, hoverTooltip, keymap } from '@codemirror/view'
+import { Decoration, EditorView, ViewPlugin, hoverTooltip, keymap } from '@codemirror/view'
 import { Compartment, EditorState, Prec } from '@codemirror/state'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
@@ -9,8 +9,13 @@ import { typstSyntax } from '../lib/typstSyntax.js'
 import { toEditorDiagnostics } from '../lib/diagnostics.js'
 import { TOOLS } from '../data/tools.js'
 import { completionsAt, hoverAt } from '../lib/complete.js'
+import { codeRanges } from '../lib/spell.js'
+import { toolName } from '../lib/shortcuts.js'
 
 const wrapping = new Compartment()
+const assisting = new Compartment()
+const spelling = new Compartment()
+const toolKeys = new Compartment()
 const wrapExt = (on) => (on ? EditorView.lineWrapping : [])
 
 const completeTypst = (ctx) => completionsAt(ctx.state.doc.toString(), ctx.pos)
@@ -32,6 +37,15 @@ const typstHelp = [
   }),
 ]
 
+// The browser's spell checker skips code, math and raw text, and checks only the prose.
+const noSpell = Decoration.mark({ attributes: { spellcheck: 'false' } })
+const skipCode = ViewPlugin.fromClass(class {
+  constructor(view) { this.decorations = this.build(view) }
+  update(u) { if (u.docChanged) this.decorations = this.build(u.view) }
+  build(view) { return Decoration.set(codeRanges(view.state.doc.toString()).map(([a, b]) => noSpell.range(a, b))) }
+}, { decorations: (v) => v.decorations })
+const spellExt = (on) => [EditorView.contentAttributes.of({ spellcheck: on ? 'true' : 'false' }), on ? skipCode : []]
+
 const highlight = HighlightStyle.define([
   { tag: t.heading, color: 'var(--syn-heading)', fontWeight: '700' },
   { tag: t.strong, fontWeight: '700' },
@@ -45,27 +59,32 @@ const highlight = HighlightStyle.define([
 ])
 
 // `viewRef.current` is the CodeMirror EditorView. A new `docId` loads `value` with a fresh undo history.
-export default function SourceEditor({ viewRef, docId, value, diagnostics, lineWrap = true, lineNumbers = true, fontSize = 14, onChange, onCursor, onTool, onSave }) {
+// `keys`: { [tool name]: CodeMirror key or null }, from lib/shortcuts.js.
+export default function SourceEditor({ viewRef, docId, value, diagnostics, lineWrap = true, lineNumbers = true, fontSize = 14, assist = true, spellcheck = true, keys = {}, onChange, onCursor, onTool, onSave }) {
   const hostRef = useRef(null)
   const handlers = useRef({}) // latest callbacks, read by the editor's long-lived listeners
-  handlers.current = { onChange, onCursor, onTool, onSave, lineWrap }
+  handlers.current = { onChange, onCursor, onTool, onSave, lineWrap, assist, spellcheck, keys }
+
+  const run = (fn) => () => (fn(), true)
+  const toolKeymap = (keys) => Prec.highest(keymap.of(
+    TOOLS.filter((tool) => keys[toolName(tool)]).map((tool) => ({ key: keys[toolName(tool)], run: run(() => handlers.current.onTool(tool)) })),
+  ))
 
   function createState(doc) {
-    const run = (fn) => () => (fn(), true)
+    const h = handlers.current
     return EditorState.create({
       doc,
       extensions: [
-        Prec.highest(keymap.of([
-          ...TOOLS.filter((tool) => tool.key).map((tool) => ({ key: `Mod-${tool.key}`, run: run(() => handlers.current.onTool(tool)) })),
-          { key: 'Mod-s', run: run(() => handlers.current.onSave()) },
-        ])),
+        toolKeys.of(toolKeymap(h.keys)),
+        Prec.highest(keymap.of([{ key: 'Mod-s', run: run(() => handlers.current.onSave()) }])),
         basicSetup,
         lintGutter(),
-        wrapping.of(wrapExt(handlers.current.lineWrap)),
+        wrapping.of(wrapExt(h.lineWrap)),
         StreamLanguage.define(typstSyntax),
         syntaxHighlighting(highlight),
-        typstHelp,
-        EditorView.contentAttributes.of({ 'aria-label': 'Typst source', spellcheck: 'true' }),
+        assisting.of(h.assist ? typstHelp : []),
+        spelling.of(spellExt(h.spellcheck)),
+        EditorView.contentAttributes.of({ 'aria-label': 'Typst source' }),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) handlers.current.onChange(u.state.doc.toString())
           if (u.docChanged || u.selectionSet) handlers.current.onCursor?.(u.state.selection.main.head)
@@ -92,6 +111,14 @@ export default function SourceEditor({ viewRef, docId, value, diagnostics, lineW
   useEffect(() => {
     viewRef.current.dispatch({ effects: wrapping.reconfigure(wrapExt(lineWrap)) })
   }, [lineWrap]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    viewRef.current.dispatch({ effects: [
+      assisting.reconfigure(assist ? typstHelp : []),
+      spelling.reconfigure(spellExt(spellcheck)),
+      toolKeys.reconfigure(toolKeymap(keys)),
+    ] })
+  }, [assist, spellcheck, JSON.stringify(keys)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div className={`editor ${lineNumbers ? '' : 'no-numbers'}`} style={{ '--editor-font-size': `${fontSize}px` }} ref={hostRef} />
 }

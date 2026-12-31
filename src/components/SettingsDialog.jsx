@@ -4,10 +4,11 @@ import { FONTS, SIZES } from '../data/format.js'
 import { TOOLS } from '../data/tools.js'
 import { LANGS, PAPERS, langName } from './PageSetup.jsx'
 import { SETTINGS_DEFAULTS, formatSize, storageUsage } from '../lib/settings.js'
+import { assignShortcut, keyFromEvent, keyLabel, shortcutsFor, toolName } from '../lib/shortcuts.js'
 
-const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform)
+const mod = MAC ? '⌘' : 'Ctrl'
 const SHORTCUTS = [
-  ...TOOLS.filter((t) => t.key).map((t) => [`${mod} + ${t.key.toUpperCase()}`, t.title.replace(/ \(.*\)$/, '')]),
   [`${mod} + S`, 'Save: download the .typ file, or save to the browser when autosave is off'],
   [`${mod} + F`, 'Find and replace in the editor'],
   [`${mod} + Z / ${mod} + Shift + Z`, 'Undo / redo'],
@@ -23,6 +24,9 @@ export default function SettingsDialog({ open, settings, docs, files, onChange, 
   const ref = useRef(null)
   const [free, setFree] = useState(null) // bytes the browser still allows; null = it does not say
   const [kept, setKept] = useState(null) // the browser promised not to clear this site's data; null = unknown
+  const [recording, setRecording] = useState(null) // tool name waiting for its new key
+  const [keyError, setKeyError] = useState('')
+  const keys = shortcutsFor(TOOLS, settings.shortcuts)
   const usage = open && storageUsage(docs, files, localStorage)
   useEffect(() => {
     const d = ref.current
@@ -35,6 +39,22 @@ export default function SettingsDialog({ open, settings, docs, files, onChange, 
 
   const set = (key, value) => onChange({ ...settings, [key]: value })
   const setNew = (key, value) => onChange({ ...settings, newDoc: { ...settings.newDoc, [key]: value } })
+  // While recording, the next Ctrl/Cmd key press becomes the tool's shortcut; Esc cancels.
+  function record(name, e) {
+    if (e.key === 'Escape') {
+      e.preventDefault() // keep the dialog open
+      return setRecording(null)
+    }
+    const key = keyFromEvent(e)
+    if (!key) return
+    e.preventDefault()
+    const result = assignShortcut(TOOLS, settings.shortcuts, name, key)
+    if (result.error) return setKeyError(result.error)
+    set('shortcuts', result.custom)
+    setRecording(null)
+    setKeyError('')
+  }
+
   const check = (key, label) => (
     <label className="check"><input type="checkbox" checked={settings[key]} onChange={(e) => set(key, e.target.checked)} /> {label}</label>
   )
@@ -71,6 +91,13 @@ export default function SettingsDialog({ open, settings, docs, files, onChange, 
             </select>
           </label>
           <p className="settings-hint">How long the preview waits after you stop typing. Longer is smoother for big documents.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Writing help</legend>
+          {check('assist', 'Autocomplete and hover help')}
+          <p className="settings-hint">Suggests Typst functions as you type and explains them when you point at them.</p>
+          {check('spellcheck', 'Spell check')}
+          <p className="settings-hint">Uses your browser's spell checker on the text, not on code, math or links.</p>
         </fieldset>
         <fieldset>
           <legend>New documents</legend>
@@ -114,6 +141,27 @@ export default function SettingsDialog({ open, settings, docs, files, onChange, 
         </fieldset>
         <fieldset className="wide">
           <legend>Keyboard shortcuts</legend>
+          <p className="settings-hint">Click Change, then press the new keys (with {mod}). A key used by another tool moves here.</p>
+          <table className="shortcuts" aria-label="Formatting shortcuts">
+            <tbody>
+              {TOOLS.map((t) => {
+                const name = toolName(t)
+                return (
+                  <tr key={name}>
+                    <td>{keys[name] ? <kbd>{keyLabel(keys[name], MAC)}</kbd> : <span className="muted">None</span>}</td>
+                    <td>{name}</td>
+                    <td>
+                      <button className="link" aria-label={`Change ${name} shortcut`} onClick={() => { setRecording(name); setKeyError('') }} onKeyDown={(e) => recording === name && record(name, e)} onBlur={() => recording === name && setRecording(null)}>
+                        {recording === name ? 'Press keys… (Esc to cancel)' : 'Change'}
+                      </button>
+                      {keys[name] && recording !== name && <button className="link" aria-label={`Remove ${name} shortcut`} onClick={() => set('shortcuts', { ...settings.shortcuts, [name]: '' })}>Remove</button>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {keyError && <p className="settings-hint key-error" role="alert">{keyError}</p>}
           <table className="shortcuts">
             <tbody>{SHORTCUTS.map(([keys, what]) => <tr key={keys}><td><kbd>{keys}</kbd></td><td>{what}</td></tr>)}</tbody>
           </table>

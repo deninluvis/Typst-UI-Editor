@@ -303,3 +303,6 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .history-list .link { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 32px; }
 .update-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); font-size: 13px; }
 .update-bar .tool { margin-left: auto; }
+.shortcuts .muted { color: var(--muted); }
+.shortcuts .link + .link { margin-left: 8px; }
+.key-error { color: var(--danger); }
