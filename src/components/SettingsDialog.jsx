@@ -22,6 +22,7 @@ const SHORTCUTS = [
 export default function SettingsDialog({ open, settings, docs, files, onChange, onExportAll, onClearAll, onClose }) {
   const ref = useRef(null)
   const [free, setFree] = useState(null) // bytes the browser still allows; null = it does not say
+  const [kept, setKept] = useState(null) // the browser promised not to clear this site's data; null = unknown
   const usage = open && storageUsage(docs, files, localStorage)
   useEffect(() => {
     const d = ref.current
@@ -29,6 +30,7 @@ export default function SettingsDialog({ open, settings, docs, files, onChange, 
     if (!open && d.open) d.close()
     // Missing on plain-http addresses other than localhost.
     if (open) navigator.storage?.estimate?.().then((e) => setFree(Math.max(0, e.quota - e.usage)), () => {})
+    if (open) navigator.storage?.persisted?.().then(setKept, () => {})
   }, [open])
 
   const set = (key, value) => onChange({ ...settings, [key]: value })
@@ -103,8 +105,10 @@ export default function SettingsDialog({ open, settings, docs, files, onChange, 
               <dt>Settings and layout</dt><dd>{formatSize(usage.other)}</dd>
               <dt>Total</dt><dd><b>{formatSize(usage.total)}</b></dd>
               {free !== null && <><dt>Free in this browser</dt><dd>about {formatSize(free)}</dd></>}
+              {kept !== null && <><dt>Kept permanently</dt><dd>{kept ? 'Yes' : 'No'}</dd></>}
             </dl>
           )}
+          {kept === false && <p className="settings-hint">The browser may clear your documents when the device runs low on space. Installing the app (Add to Home Screen) usually keeps them; export a .zip now and then to be safe.</p>}
           <button className="link" onClick={onExportAll}>Export everything (.zip)</button>
           <button className="link danger" onClick={onClearAll}>Clear all data…</button>
         </fieldset>

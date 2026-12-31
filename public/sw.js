@@ -8,7 +8,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', (e) => {
   const { request } = e
   const url = new URL(request.url)
-  if (request.method !== 'GET') return
+  if (request.method !== 'GET' || request.cache === 'no-store') return // no-store: the update check wants the server's copy
   if (url.origin !== location.origin && url.hostname !== 'cdn.jsdelivr.net' && url.hostname !== 'packages.typst.org') return
   const networkFirst = request.mode === 'navigate' || url.pathname.endsWith('/index.json') // the package list changes
 

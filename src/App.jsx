@@ -14,6 +14,11 @@ import MathPanel from './components/MathPanel.jsx'
 import PalettePanel from './components/PalettePanel.jsx'
 import PackagesDialog from './components/PackagesDialog.jsx'
 import SettingsDialog from './components/SettingsDialog.jsx'
+import HistoryDialog from './components/HistoryDialog.jsx'
+import { openSearchPanel } from '@codemirror/search'
+import { isolateHistory } from '@codemirror/commands'
+import { editDoc } from './lib/history.js'
+import { entryScript, newVersionReady } from './lib/update.js'
 import { loadSettings, newDocText, saveSettings } from './lib/settings.js'
 import { DRAW_GROUPS } from './data/draw.js'
 import { SCRIPT_GROUPS } from './data/scripting.js'
@@ -26,6 +31,7 @@ import { wrap } from './lib/wrap.js'
 import { docStats } from './lib/stats.js'
 import { outlineOf, pageBoxes, rasterPage, standaloneHtml } from './lib/pages.js'
 import { zipSync } from 'fflate'
+import { X } from 'lucide-react'
 import { bytesDataUrl, dataUrlBytes, dataUrlText, download, pickFile, readDataUrl } from './lib/files.js'
 import { bibKeys, bibliographyCall } from './lib/bib.js'
 import { docTitle, newDoc, removeDoc } from './lib/docs.js'
@@ -43,7 +49,7 @@ export default function App({ store }) {
   const source = docs.find((d) => d.id === currentId).text
   const setSource = (text) => {
     if (text === currentText()) return // the editor was given text from another tab
-    setStore((s) => ({ ...s, docs: s.docs.map((d) => (d.id === s.currentId ? { ...d, text, updated: Date.now() } : d)) }))
+    setStore((s) => ({ ...s, docs: s.docs.map((d) => (d.id === s.currentId ? editDoc(d, text, Date.now()) : d)) }))
   }
   const [sidebarOpen, setSidebarOpen] = useState(() => matchMedia('(min-width: 761px)').matches)
   // Project files (images, sources, fonts, data) as data URLs so they survive a reload: { "/images/cat.png": "data:…" }.
@@ -80,6 +86,8 @@ export default function App({ store }) {
   const [scriptOpen, setScriptOpen] = useState(false)
   const [packagesOpen, setPackagesOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [updateReady, setUpdateReady] = useState(false) // a newer deploy is on the server
   const [settings, setSettings] = useState(() => loadSettings(localStorage))
   const [dirty, setDirty] = useState(false) // changes not yet kept, when autosave is off
   const loaded = useRef(false)
@@ -139,6 +147,15 @@ export default function App({ store }) {
     else if (loaded.current) setDirty(!store.isSaved(docs, currentId))
     loaded.current = true
   }, [docs, currentId, settings.autosave]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Looks for a new deploy when the tab comes back into view, and every 30 minutes.
+  useEffect(() => {
+    const current = entryScript(document.head.innerHTML)
+    const check = () => document.visibilityState === 'visible' && newVersionReady(current).then((ready) => ready && setUpdateReady(true))
+    document.addEventListener('visibilitychange', check)
+    const timer = setInterval(check, 30 * 60 * 1000)
+    return () => { document.removeEventListener('visibilitychange', check); clearInterval(timer) }
+  }, [])
 
   // Shows what other tabs saved, also in the open document.
   useEffect(() => store.listen(() => latest.current.docs, (merged, conflict) => {
@@ -251,6 +268,22 @@ export default function App({ store }) {
     const view = viewRef.current
     const doc = view.state.doc.toString()
     view.dispatch({ changes: minimalChange(doc, applySetup(doc, settings ?? DEFAULTS)) })
+  }
+
+  // Through the editor, so Ctrl+Z undoes it; the current text is kept as a version first.
+  function restoreVersion(text) {
+    setHistoryOpen(false)
+    setPane('editor')
+    setStore((s) => ({ ...s, docs: s.docs.map((d) => (d.id === s.currentId ? editDoc(d, d.text, Date.now(), true) : d)) }))
+    const view = viewRef.current
+    // Its own undo step, even right after typing.
+    view.dispatch({ changes: minimalChange(view.state.doc.toString(), text), annotations: isolateHistory.of('full') })
+    view.focus()
+  }
+
+  function findAndReplace() {
+    setPane('editor')
+    openSearchPanel(viewRef.current)
   }
 
   function addDocument(text) {
@@ -417,6 +450,8 @@ export default function App({ store }) {
         onSave={saveFile}
         onPageSetup={() => setSetupOpen(true)}
         onFiles={() => setFilesOpen(true)}
+        onFind={findAndReplace}
+        onHistory={() => setHistoryOpen(true)}
         mathOpen={mathOpen}
         onToggleMath={() => setMathOpen((o) => !o)}
         drawOpen={drawOpen}
@@ -451,6 +486,7 @@ export default function App({ store }) {
         onClearAll={clearAllData}
         onClose={() => setSettingsOpen(false)}
       />
+      <HistoryDialog open={historyOpen} doc={docs.find((d) => d.id === currentId)} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />
       <PackagesDialog
         open={packagesOpen}
         onInsert={(line) => { setPackagesOpen(false); applyTool({ before: `${line}\n`, after: '', placeholder: '' }) }}
@@ -495,6 +531,13 @@ export default function App({ store }) {
         onChange={changeSetup}
         onClose={() => setSetupOpen(false)}
       />
+      {updateReady && (
+        <div className="update-bar" role="status">
+          A new version of the editor is available.
+          <button className="link" onClick={() => location.reload()}>Reload now</button>
+          <button className="tool" aria-label="Later" title="Later" onClick={() => setUpdateReady(false)}><X size={16} /></button>
+        </div>
+      )}
       <div className="pane-tabs phone-only" role="tablist" aria-label="View">
         <button role="tab" aria-selected={pane === 'editor'} onClick={() => setPane('editor')}>Edit</button>
         <button role="tab" aria-selected={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button>
