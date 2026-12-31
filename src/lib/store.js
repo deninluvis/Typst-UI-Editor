@@ -1,6 +1,7 @@
 // Documents and project files, kept in IndexedDB (localStorage stops at about 5 MB).
-// Object stores: docs (by id), files (path → data URL), meta (order = document ids, currentId).
+// Object stores: docs (by id), files (path → { type, bytes }, or an older data URL string), meta (order = document ids, currentId).
 import { newDoc } from './docs.js'
+import { bytesDataUrl, dataUrlBytes } from './files.js'
 
 const LEGACY_KEYS = ['docs', 'doc', 'currentId', 'images'] // where localStorage versions kept them
 
@@ -37,7 +38,8 @@ async function readAll(db) {
   ])
   // A document another tab added is missing from `order` (-1), so it comes first.
   docs.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-  return { docs, files: Object.fromEntries(paths.map((p, i) => [p, urls[i]])), currentId }
+  const asText = paths.filter((p, i) => typeof urls[i] === 'string' && BASE64.test(urls[i])) // from before bytes were kept
+  return { docs, files: Object.fromEntries(paths.map((p, i) => [p, fromStored(urls[i])])), asText, currentId }
 }
 
 const byId = (docs) => new Map(docs.map((d) => [d.id, d]))
@@ -85,9 +87,14 @@ function mergeStored(docs, saved, stored) {
   }
 }
 
+// Bytes take a quarter less room than base64 text. The app itself keeps data URLs.
+const BASE64 = /^data:([^;,]*);base64,/
+const toStored = (url) => (BASE64.test(url) ? { type: BASE64.exec(url)[1], bytes: dataUrlBytes(url) } : url)
+const fromStored = (v) => (typeof v === 'string' ? v : bytesDataUrl(v.bytes, v.type))
+
 function writeFiles(db, added, removed) {
   const tx = db.transaction('files', 'readwrite')
-  for (const [path, url] of Object.entries(added)) tx.objectStore('files').put(url, path)
+  for (const [path, url] of Object.entries(added)) tx.objectStore('files').put(toStored(url), path)
   for (const path of removed) tx.objectStore('files').delete(path)
   return finished(tx)
 }
@@ -141,6 +148,8 @@ export async function openStore(idb, local, fallbackText, channel) {
       error = `Your documents could not be moved to the larger storage (${e.message}). They are still kept in the old one; free some disk space and reload.`
     }
   }
+  // Space saving only: if it fails, the text copies still work.
+  if (db && stored.asText?.length) await writeFiles(db, Object.fromEntries(stored.asText.map((p) => [p, files[p]])), []).catch(() => {})
   if (!docs.length) docs = [newDoc(fallbackText)]
 
   const needDb = () => {

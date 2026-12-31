@@ -13,5 +13,8 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
+// Asks the browser not to delete documents when the device runs low on space. Some browsers decide by themselves.
+navigator.storage?.persist?.().catch(() => {})
+
 // Offline support. Dev builds skip it so edits are never served from cache.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')

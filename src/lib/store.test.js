@@ -235,3 +235,41 @@ test('clear removes every document and file', async () => {
   assert.deepEqual(texts(again), ['fallback'])
   assert.deepEqual(again.files, {})
 })
+
+test('base64 files are stored as bytes and read back as the same data URL', async () => {
+  const idb = new IDBFactory()
+  const s = await openStore(idb, memory(), '')
+  const url = 'data:image/png;base64,iVBORw0KGgo='
+  await s.saveFiles({ '/images/a.png': url, '/b.txt': 'data:,plain' })
+  const raw = await new Promise((resolve) => {
+    idb.open('typst-editor').onsuccess = (e) => {
+      e.target.result.transaction('files').objectStore('files').get('/images/a.png').onsuccess = (r) => resolve(r.target.result)
+    }
+  })
+  assert.equal(raw.type, 'image/png')
+  assert.deepEqual([...raw.bytes], [137, 80, 78, 71, 13, 10, 26, 10])
+  assert.deepEqual((await openStore(idb, memory(), '')).files, { '/images/a.png': url, '/b.txt': 'data:,plain' })
+})
+
+test('files saved as base64 text by the previous version are converted to bytes on open', async () => {
+  const idb = new IDBFactory()
+  await openStore(idb, memory(), '')
+  const url = 'data:image/png;base64,iVBORw0KGgo='
+  const rawGet = () => new Promise((resolve) => {
+    idb.open('typst-editor').onsuccess = (e) => {
+      const db = e.target.result
+      db.transaction('files').objectStore('files').get('/a.png').onsuccess = (r) => { db.close(); resolve(r.target.result) }
+    }
+  })
+  await new Promise((resolve) => {
+    idb.open('typst-editor').onsuccess = (e) => {
+      const db = e.target.result
+      const tx = db.transaction('files', 'readwrite')
+      tx.objectStore('files').put(url, '/a.png')
+      tx.oncomplete = () => { db.close(); resolve() }
+    }
+  })
+  const s = await openStore(idb, memory(), '')
+  assert.equal(s.files['/a.png'], url)
+  assert.equal((await rawGet()).type, 'image/png')
+})

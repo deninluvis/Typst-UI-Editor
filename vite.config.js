@@ -11,6 +11,6 @@ export default defineConfig({
   // Shown in the Settings dialog.
   define: {
     __APP_VERSION__: JSON.stringify(version('./package.json')),
-    __TYPST_TS_VERSION__: JSON.stringify(version('./node_modules/@myriaddreamin/typst-all-in-one.ts/package.json')),
+    __TYPST_TS_VERSION__: JSON.stringify(version('./node_modules/@myriaddreamin/typst.ts/package.json')),
   },
 })

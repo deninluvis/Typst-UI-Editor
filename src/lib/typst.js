@@ -1,4 +1,14 @@
-import { $typst, FetchPackageRegistry, TypstSnippet } from '@myriaddreamin/typst-all-in-one.ts'
+import { $typst, TypstSnippet } from '@myriaddreamin/typst.ts/contrib/snippet'
+import { FetchPackageRegistry } from '@myriaddreamin/typst.ts/fs/package'
+import compilerWasm from '@myriaddreamin/typst-ts-web-compiler/wasm?url'
+import rendererWasm from '@myriaddreamin/typst-ts-renderer/wasm?url'
+
+// The compiler (about 28 MB) and renderer are separate .wasm files, fetched as soon as this module loads,
+// so the page can draw while they download, and the browser compiles them as they stream in.
+const compilerModule = fetch(compilerWasm)
+const rendererModule = fetch(rendererWasm)
+$typst.setCompilerInitOptions({ getModule: () => compilerModule })
+$typst.setRendererInitOptions({ getModule: () => rendererModule })
 
 // The compiler handles one job at a time, so every call waits for the previous one.
 let queue = Promise.resolve()
