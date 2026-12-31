@@ -89,6 +89,7 @@ export default function App({ store }) {
   const [eqSvg, setEqSvg] = useState('')
   const equation = mathOpen ? mathAt(source, cursor) : null
   const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
+  const [pane, setPane] = useState('editor') // phones show one pane at a time
   const viewRef = useRef(null)
   const panesRef = useRef(null)
 
@@ -220,6 +221,7 @@ export default function App({ store }) {
     }
     const view = viewRef.current
     const line = view.state.doc.line(Math.min(headingLine(source, headingIndexAt(headings, pageOffsets, clickY)), view.state.doc.lines))
+    setPane('editor')
     view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true })
     view.focus()
   }
@@ -493,6 +495,10 @@ export default function App({ store }) {
         onChange={changeSetup}
         onClose={() => setSetupOpen(false)}
       />
+      <div className="pane-tabs phone-only" role="tablist" aria-label="View">
+        <button role="tab" aria-selected={pane === 'editor'} onClick={() => setPane('editor')}>Edit</button>
+        <button role="tab" aria-selected={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button>
+      </div>
       <div className="body">
         {sidebarOpen && (
           <Sidebar
@@ -511,7 +517,7 @@ export default function App({ store }) {
             onPage={(i) => scrollPreview(pageBoxes(svg)[i].y)}
           />
         )}
-        <main className="panes" ref={panesRef} style={{ '--split': `${split}%` }}>
+        <main className="panes" data-pane={pane} ref={panesRef} style={{ '--split': `${split}%` }}>
           <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} lineWrap={settings.lineWrap} lineNumbers={settings.lineNumbers} fontSize={settings.editorFontSize} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={settings.autosave ? saveFile : keepDocs} />
           <div
             className="resizer"
