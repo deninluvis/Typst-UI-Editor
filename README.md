@@ -2,6 +2,8 @@
 
 A browser-based document editor for [Typst](https://typst.app). Write Typst on the left, see a live preview on the right, and download the result as a PDF. Everything compiles in the browser; there is no server.
 
+> **Completely vibe-coded.** Every line of this app was written by an AI coding assistant (Claude Code) from plain-language requests; no code was written by hand.
+
 ![Screenshot](docs/screenshot.png)
 
 Dark mode follows your system setting. On phones, Edit and Preview tabs give each the whole screen.
