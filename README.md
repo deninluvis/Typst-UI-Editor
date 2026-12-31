@@ -4,11 +4,15 @@ A browser-based document editor for [Typst](https://typst.app). Write Typst on t
 
 ![Screenshot](docs/screenshot.png)
 
-Dark mode follows your system setting, and on phones the editor sits above the preview.
+Dark mode follows your system setting. On phones, Edit and Preview tabs give each the whole screen.
 
 ## Features
 - Live preview while you type, with a status dot: green = saved, amber = compiling, red = error
-- Syntax highlighting, line numbers, search (`Ctrl/Cmd + F`) and undo in the editor (CodeMirror)
+- Syntax highlighting, line numbers, undo and Find and replace (magnifier button or `Ctrl/Cmd + F`) in the editor (CodeMirror)
+- Spell check on your text only: the browser's checker skips code, math, raw text, labels and links
+- Version history (clock button): a version of each document is kept every 10 minutes while you write (up to 20); restore any of them, and Ctrl/Cmd + Z undoes a restore
+- Phone layout: Edit / Preview tabs, formatting buttons on their own row, the rest in the ⋯ More menu, and bigger buttons on touch screens
+- A bar offers to reload when a new version of the app has been published
 - Several documents in a sidebar; templates and opened files become new documents
 - Click anywhere in the preview to jump to that section's heading in the source
 - Install as an app (browser menu → *Install app*) and work offline
@@ -27,14 +31,14 @@ Dark mode follows your system setting, and on phones the editor sits above the p
 - Packages dialog (box button): search Typst Universe and insert `#import "@preview/…"`. A package downloads the first time it is used and then works offline
 - Scripting palette (braces button): variables, functions, set/show rules, templates, if/for/while, counters, state, context, query, measure
 - Autocomplete after `#` (Typst functions and your own `#let` names) and hover help with each function's parameters
-- Settings (gear button, top right): theme (system, light, dark), editor text size, line wrapping, line numbers; autosave on/off (off: Ctrl/Cmd + S keeps changes, with a warning before leaving) and preview delay; paper, font, size and language for new documents; storage used, export everything, clear all data; keyboard shortcuts; version and links
+- Settings (gear button, top right): theme (system, light, dark), editor text size, line wrapping, line numbers; autosave on/off (off: Ctrl/Cmd + S keeps changes, with a warning before leaving) and preview delay; autocomplete and hover help on/off, spell check on/off; paper, font, size and language for new documents; storage used, free space and whether the browser keeps it permanently, export everything, clear all data; your own key for each formatting button; version and links
 - Errors are underlined at the right place in the editor, with the line number in the message
-- Templates: blank, welcome, letter, report, CV, paper
+- Templates: blank, welcome, letter, report, CV, paper, invoice (with totals and tax), slides (16:9)
 - Open and save `.typ` files; download PDF (named after the document's title)
 - Images are kept in the browser, so they survive a reload
 - Drag the divider (or focus it and use ← →) to resize the panes
 - Preview zoom (50–200%)
-- Shortcuts: `Ctrl/Cmd + B` bold, `Ctrl/Cmd + I` italic, `Ctrl/Cmd + S` save `.typ`
+- Shortcuts: `Ctrl/Cmd + B` bold, `Ctrl/Cmd + I` italic (change them in Settings), `Ctrl/Cmd + S` save `.typ`
 - Autosave, light and dark mode, phone layout
 
 ## Install as an app
@@ -64,10 +68,11 @@ src/
     MathPanel.jsx         math palette (section 3)
     FilesDialog.jsx       project files, other documents, zip export/import (section 6)
     PalettePanel.jsx      tabbed snippet palette: draw & layout (section 7), scripting (section 8)
-    SettingsDialog.jsx    settings: appearance, saving, new documents, storage, shortcuts, about
+    SettingsDialog.jsx    settings: appearance, saving, writing help, new documents, storage, shortcuts, about
+    HistoryDialog.jsx     earlier versions of a document, with Restore
     PackagesDialog.jsx    Typst Universe package browser (section 8)
     TableBuilder.jsx      table builder dialog (section 4)
-    Toolbar.jsx           top bar: documents toggle, templates, open/save, formatting, status, PDF
+    Toolbar.jsx           top bar: documents toggle, templates, open/save, find, history, formatting, status, PDF; More menu on phones
     Sidebar.jsx           document list
     SourceEditor.jsx      CodeMirror editor + keyboard shortcuts
     Preview.jsx           rendered pages, click-to-jump, errors, word count, zoom
@@ -82,6 +87,10 @@ src/
     tables.js             table builder settings → Typst table / figure
     project.js            file kinds, insert snippets, font names, document paths, project .zip
     settings.js           settings storage, new-document text, storage usage
+    shortcuts.js          your own keys for the formatting buttons
+    spell.js              which parts of the source are code, so spell check skips them
+    history.js            keeps earlier versions of a document
+    update.js             notices a newly published version of the app
     complete.js           autocomplete and hover help
     packages.js           package list: newest versions, search, import line
     pages.js              page boxes, PNG rendering, web page export, heading outline
@@ -108,7 +117,8 @@ To add a toolbar button, add one entry to `src/data/tools.js`. To add a template
 Planned features, one section per Claude session: see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Notes
-- The Typst compiler is a large download (~38 MB uncompressed), so the first load is slow. Enable gzip/brotli on your host.
+- The Typst compiler is a separate `.wasm` file (28 MB, about 11 MB compressed). The editor appears straight away and the preview starts once it has downloaded; after that it comes from the offline cache. Enable gzip/brotli on your host.
 - Documents and project files are stored in the browser's IndexedDB. The limit is set by the browser and the free disk space, usually far above the old 5 MB; Settings → Storage shows what is free. Data from older versions (localStorage) is moved over the first time the app opens.
-- Browser storage belongs to one browser on one device, and clearing site data deletes it. Export everything (.zip) now and then as a backup.
+- Browser storage belongs to one browser on one device, and clearing site data deletes it. The app asks the browser to keep it permanently (Settings shows the answer). Export everything (.zip) now and then as a backup.
+- Project files are stored as bytes; files saved by older versions as text are converted on the next start.
 - Fonts are fetched from `cdn.jsdelivr.net` and packages from `packages.typst.org` the first time, so an internet connection is needed then.
