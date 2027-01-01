@@ -27,7 +27,11 @@ import { SCRIPT_GROUPS } from './data/scripting.js'
 import { mathAt, mathTool, symbolTool } from './lib/math.js'
 import { DEFAULTS, applySetup, conflicts, minimalChange, readSetup } from './lib/pageSetup.js'
 import { addFile, startCompiler, removeFile, queryDiagnostics, queryHeadings, renderPdf, renderSvg } from './lib/typst.js'
-import { describe } from './lib/diagnostics.js'
+import { friendly, line as diagLine } from './lib/diagnostics.js'
+import { backupDue } from './lib/backup.js'
+import { decodeShare, encodeShare } from './lib/share.js'
+import { shrinkImage } from './lib/image.js'
+import Tour from './components/Tour.jsx'
 import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
 import { docStats } from './lib/stats.js'
@@ -101,6 +105,11 @@ export default function App({ store }) {
   const equation = mathOpen ? mathAt(source, cursor) : null
   const [split, setSplit] = useState(() => Number(localStorage.getItem('split')) || 50)
   const [pane, setPane] = useState('editor') // phones show one pane at a time
+  const [backupBar, setBackupBar] = useState(() => {
+    if (!localStorage.getItem('firstSeen')) localStorage.setItem('firstSeen', Date.now())
+    return backupDue({ now: Date.now(), lastBackup: Number(localStorage.getItem('lastBackup')), firstSeen: Number(localStorage.getItem('firstSeen')), snoozedUntil: Number(localStorage.getItem('backupSnooze')), hasWork: store.docs.some((d) => d.text.trim()) })
+  })
+  const [goals, setGoals] = useState(() => JSON.parse(localStorage.getItem('goals') ?? '{}')) // word goal per document id
   const viewRef = useRef(null)
   const panesRef = useRef(null)
 
@@ -108,6 +117,15 @@ export default function App({ store }) {
   useEffect(() => {
     startCompiler(Object.keys(families).map((p) => dataUrlBytes(files[p])))
     for (const [path, url] of Object.entries(files)) addFile(path, dataUrlBytes(url))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opening a share link adds the shared text as a new document, then clears the link.
+  useEffect(() => {
+    if (!location.hash.startsWith('#share=')) return
+    const text = decodeShare(location.hash.slice(7))
+    history.replaceState(null, '', location.pathname + location.search)
+    if (text) addDocument(text)
+    else alert('This share link is damaged. Ask for it to be sent again.')
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Other documents can be #include-d; they only change while open or in another tab.
@@ -125,7 +143,7 @@ export default function App({ store }) {
           const diags = await queryDiagnostics(source).catch(() => [])
           if (!live) return
           setDiagnostics(diags)
-          setError(diags.length ? diags.map(describe).join('\n') : String(e))
+          setError(diags.length ? '' : String(e))
           setStatus('error')
         },
       )
@@ -289,6 +307,51 @@ export default function App({ store }) {
     openSearchPanel(viewRef.current)
   }
 
+  function backUp() {
+    download(projectZip(docs, files), 'typst-project.zip', 'application/zip')
+    localStorage.setItem('lastBackup', Date.now())
+    setBackupBar(false)
+  }
+
+  function snoozeBackup() {
+    localStorage.setItem('backupSnooze', Date.now() + 864e5)
+    setBackupBar(false)
+  }
+
+  // A link with the document's text inside it (compressed); opening it adds a copy. Project files are not included.
+  async function shareDoc() {
+    const url = `${location.origin}${location.pathname}#share=${encodeShare(source)}`
+    if (url.length > 8000 && !confirm(`This link is ${url.length.toLocaleString()} characters long. Some chat apps cut long links. Share it anyway?`)) return
+    const note = Object.keys(files).length ? ' Images and other project files are not included in the link.' : ''
+    if (navigator.share) {
+      try { await navigator.share({ title: docTitle(source), url }) } catch { /* the person closed the share sheet */ }
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      alert('Link copied. Anyone who opens it gets their own copy of this document.' + note)
+    } catch {
+      prompt('Copy this link:', url)
+    }
+  }
+
+  function setGoal() {
+    const answer = prompt('Word goal for this document (empty for none):', goals[currentId] ?? '')
+    if (answer === null) return
+    const next = { ...goals, [currentId]: Number(answer) > 0 ? Math.round(Number(answer)) : undefined }
+    localStorage.setItem('goals', JSON.stringify(next))
+    setGoals(next)
+  }
+
+  function goToPos(pos) {
+    const view = viewRef.current
+    setPane('editor')
+    view.dispatch({ selection: { anchor: Math.min(pos, view.state.doc.length) }, scrollIntoView: true })
+    view.focus()
+  }
+
+  const goToLine = (i) => goToPos(viewRef.current.state.doc.line(Math.min(i + 1, viewRef.current.state.doc.lines)).from)
+
   function addDocument(text) {
     const doc = newDoc(text)
     setStore((s) => ({ docs: [doc, ...s.docs], currentId: doc.id }))
@@ -339,7 +402,7 @@ export default function App({ store }) {
   }
 
   async function insertImage() {
-    const [path] = await storeFiles([await pickFile('image/png,image/jpeg,image/gif,image/svg+xml')], '/images/')
+    const [path] = await storeFiles([await shrinkImage(await pickFile('image/png,image/jpeg,image/gif,image/svg+xml,image/webp'))], '/images/')
     applyTool({ before: `\n#image("${path}", width: 80%)\n`, after: '', placeholder: '' })
   }
 
@@ -456,6 +519,7 @@ export default function App({ store }) {
         onFiles={() => setFilesOpen(true)}
         onFind={findAndReplace}
         onHistory={() => setHistoryOpen(true)}
+        onShare={shareDoc}
         mathOpen={mathOpen}
         onToggleMath={() => setMathOpen((o) => !o)}
         drawOpen={drawOpen}
@@ -486,7 +550,7 @@ export default function App({ store }) {
         docs={docs}
         files={files}
         onChange={setSettings}
-        onExportAll={() => download(projectZip(docs, files), 'typst-project.zip', 'application/zip')}
+        onExportAll={backUp}
         onClearAll={clearAllData}
         onClose={() => setSettingsOpen(false)}
       />
@@ -519,7 +583,7 @@ export default function App({ store }) {
         onUpload={uploadFiles}
         onInsert={insertFile}
         onDelete={deleteFile}
-        onExport={() => download(projectZip(docs, files), 'typst-project.zip', 'application/zip')}
+        onExport={backUp}
         onImport={importProject}
         onClose={() => { setFilesOpen(false); setImportError('') }}
       />
@@ -542,6 +606,14 @@ export default function App({ store }) {
           <button className="tool" aria-label="Later" title="Later" onClick={() => setUpdateReady(false)}><X size={16} /></button>
         </div>
       )}
+      {backupBar && (
+        <div className="update-bar" role="status">
+          Your documents are saved only in this browser. Keep a copy somewhere safe.
+          <button className="link" onClick={backUp}>Back up now (.zip)</button>
+          <button className="tool" aria-label="Remind me tomorrow" title="Remind me tomorrow" onClick={snoozeBackup}><X size={16} /></button>
+        </div>
+      )}
+      <Tour />
       <div className="pane-tabs phone-only" role="tablist" aria-label="View">
         <button role="tab" aria-selected={pane === 'editor'} onClick={() => setPane('editor')}>Edit</button>
         <button role="tab" aria-selected={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button>
@@ -559,6 +631,8 @@ export default function App({ store }) {
             onNew={() => addDocument(newDocText(settings.newDoc))}
             onDelete={deleteDocument}
             outline={outlineOf(source)}
+            source={source}
+            onNote={goToPos}
             svg={svg}
             onHeading={goToHeading}
             onPage={(i) => scrollPreview(pageBoxes(svg)[i].y)}
@@ -582,6 +656,10 @@ export default function App({ store }) {
             zoom={zoom}
             onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
             stats={docStats(source, pageBoxes(svg).length)}
+            goal={goals[currentId]}
+            onGoal={setGoal}
+            problems={diagnostics.map((d) => ({ line: diagLine(d), text: friendly(d.message), original: d.message, severity: d.severity }))}
+            onProblem={goToLine}
             onPageClick={jumpToSource}
           />
         </main>

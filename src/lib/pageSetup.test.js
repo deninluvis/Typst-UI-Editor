@@ -67,3 +67,14 @@ test('centre headings writes a show rule after the heading numbering', () => {
   assert.match(buildSetup(s({ headingNumbering: '1.', centerHeadings: true })), /^#set heading\(numbering: "1\."\)\n#show heading: align\.with\(center\)$/m)
   assert.ok(!buildSetup(DEFAULTS).includes('#show'))
 })
+
+test('centre title only centres level-1 headings', () => {
+  assert.match(buildSetup(s({ centerTitle: true })), /^#show heading\.where\(level: 1\): align\.with\(center\)$/m)
+})
+
+test('a style comes first, so the dialog\'s own choices override it', () => {
+  const out = buildSetup(s({ style: 'modern', font: 'Libertinus Serif', size: 12 }))
+  assert.ok(out.startsWith('#set text(font: "New Computer Modern")'), out)
+  assert.ok(out.indexOf('size: 12pt') > out.indexOf('New Computer Modern'))
+  for (const style of ['classic', 'modern', 'minimal']) assert.ok(buildSetup(s({ style })).length > 0)
+})

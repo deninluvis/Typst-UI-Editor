@@ -6,7 +6,7 @@ export const DEFAULTS = {
   header: '', footer: '', numbering: '', headingNumbering: '',
   font: 'Libertinus Serif', size: 11, lang: 'en', hyphenate: false,
   justify: false, leading: 0.65, indent: 0, spacing: 1.2,
-  title: '', author: '', keywords: '', equationNumbering: false, centerHeadings: false,
+  title: '', author: '', keywords: '', equationNumbering: false, centerHeadings: false, centerTitle: false, style: '',
 }
 
 const START = '// page-setup '
@@ -21,10 +21,18 @@ function setLine(rule, args) {
   return list.length ? `#set ${rule}(${list.join(', ')})` : null
 }
 
+// Ready-made looks: plain Typst rules, written first so the dialog's own choices below override them.
+export const STYLES = {
+  classic: ['#set par(justify: true, first-line-indent: 1.2em, spacing: 0.65em)', '#show heading: set text(weight: "regular")', '#show heading: smallcaps'],
+  modern: ['#set text(font: "New Computer Modern")', '#show heading: set text(fill: rgb("#4f46e5"))', '#set par(spacing: 1.4em)'],
+  minimal: ['#set page(margin: 3cm)', '#set text(size: 10pt)', '#show heading: set text(size: 1.1em, weight: "semibold")'],
+}
+
 export function buildSetup(s) {
   const c = (key) => changed(s, key)
   const footerWithNumber = c('footer') && c('numbering')
   const lines = [
+    ...(STYLES[s.style] ?? []),
     setLine('page', [
       c('paper') && `paper: ${str(s.paper)}`,
       c('flipped') && 'flipped: true',
@@ -51,6 +59,7 @@ export function buildSetup(s) {
     ]),
     setLine('heading', [c('headingNumbering') && `numbering: ${str(s.headingNumbering)}`]),
     c('centerHeadings') && '#show heading: align.with(center)',
+    c('centerTitle') && '#show heading.where(level: 1): align.with(center)',
     setLine('math.equation', [c('equationNumbering') && 'numbering: "(1)"']),
     setLine('document', [
       c('title') && `title: ${str(s.title)}`,

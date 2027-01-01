@@ -48,6 +48,7 @@ export default function PageSetup({ open, settings, conflicts, onChange, onClose
       <div className="setup-grid">
         <fieldset>
           <legend>Page</legend>
+          <label>Style {select('style', [['', 'None'], ['classic', 'Classic'], ['modern', 'Modern'], ['minimal', 'Minimal']])}</label>
           <label>Paper {select('paper', PAPERS)}</label>
           <label className="check">{check('flipped')} Landscape</label>
           <label>Margin (cm) {num('margin', { min: 0, max: 10, step: 0.5, unit: 'cm', allowEmpty: true })}</label>
@@ -61,6 +62,7 @@ export default function PageSetup({ open, settings, conflicts, onChange, onClose
           <label>Page numbers {select('numbering', PAGE_NUMBERS)}</label>
           <label>Heading numbers {select('headingNumbering', HEADING_NUMBERS)}</label>
           <label className="check">{check('centerHeadings')} Centre headings</label>
+          <label className="check">{check('centerTitle')} Centre title only (level-1 headings)</label>
         </fieldset>
         <fieldset>
           <legend>Text</legend>

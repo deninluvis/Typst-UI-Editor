@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { docTitle } from '../lib/docs.js'
 import { pageBoxes, rasterPage } from '../lib/pages.js'
+import { notesOf } from '../lib/notes.js'
 
-const TABS = ['Documents', 'Outline', 'Pages']
+const TABS = ['Documents', 'Outline', 'Notes', 'Pages']
 
 // Small page images, made only while the Pages tab is open.
 function PageThumbs({ svg, onPage }) {
@@ -36,15 +37,15 @@ function PageThumbs({ svg, onPage }) {
   )
 }
 
-export default function Sidebar({ docs, currentId, onSelect, onNew, onDelete, outline, svg, onHeading, onPage }) {
+export default function Sidebar({ docs, currentId, onSelect, onNew, onDelete, outline, source, onNote, svg, onHeading, onPage }) {
   const [tab, setTab] = useState(TABS[0])
   const sorted = [...docs].sort((a, b) => b.updated - a.updated)
   return (
     <aside className="sidebar" aria-label="Documents">
       <div className="sidebar-tabs" role="tablist">
-        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}
-        {tab === 'Documents' && <button className="tool" title="New document" aria-label="New document" onClick={onNew}><Plus size={16} /></button>}
+        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} title={t} onClick={() => setTab(t)}>{t === 'Documents' ? 'Docs' : t}</button>)}
       </div>
+      {tab === 'Documents' && <button className="new-doc" aria-label="New document" onClick={onNew}><Plus size={15} /> New document</button>}
       {tab === 'Documents' && (
         <ul>
           {sorted.map((d) => (
@@ -71,6 +72,15 @@ export default function Sidebar({ docs, currentId, onSelect, onNew, onDelete, ou
             </ol>
           )
         : <p className="sidebar-empty">No headings yet. Start a line with = to add one.</p>)}
+      {tab === 'Notes' && (notesOf(source).length
+        ? (
+            <ol className="outline notes" aria-label="Notes">
+              {notesOf(source).map((n) => (
+                <li key={n.pos}><button onClick={() => onNote(n.pos)}><span className="note-line">{n.line}</span> {n.text}</button></li>
+              ))}
+            </ol>
+          )
+        : <p className="sidebar-empty">No notes yet. Write // and a note anywhere; it won't appear in the PDF.</p>)}
       {tab === 'Pages' && <PageThumbs svg={svg} onPage={onPage} />}
     </aside>
   )
