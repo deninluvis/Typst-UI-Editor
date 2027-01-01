@@ -60,6 +60,7 @@ export default function PageSetup({ open, settings, conflicts, onChange, onClose
           <label>Footer text {text('footer', 'e.g. Confidential')}</label>
           <label>Page numbers {select('numbering', PAGE_NUMBERS)}</label>
           <label>Heading numbers {select('headingNumbering', HEADING_NUMBERS)}</label>
+          <label className="check">{check('centerHeadings')} Centre headings</label>
         </fieldset>
         <fieldset>
           <legend>Text</legend>
@@ -70,7 +71,7 @@ export default function PageSetup({ open, settings, conflicts, onChange, onClose
         </fieldset>
         <fieldset>
           <legend>Paragraphs</legend>
-          <label className="check">{check('justify')} Justify</label>
+          <label className="check">{check('justify')} Justify all text</label>
           <label>Line spacing (em) {num('leading', { min: 0, max: 3, step: 0.05, unit: 'em' })}</label>
           <label>First-line indent (em) {num('indent', { min: 0, max: 5, step: 0.5, unit: 'em' })}</label>
           <label>Paragraph spacing (em) {num('spacing', { min: 0, max: 5, step: 0.1, unit: 'em' })}</label>
