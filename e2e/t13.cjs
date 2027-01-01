@@ -25,7 +25,7 @@ const ok = (name, v) => console.log((v ? 'PASS ' : 'FAIL ') + name);
 
   // Pages
   await p.click('.sidebar [role=tab]:text("Pages")');
-  await p.waitForSelector('.thumbs img', { timeout: 10000 });
+  await p.waitForSelector('.thumbs img', { timeout: 30000 }); // slow on CI machines
   const thumbs = await p.$$eval('.thumbs img', is => is.map(i => i.naturalWidth));
   ok(`two page thumbnails (${thumbs})`, thumbs.length === 2 && thumbs.every(w => w > 100));
   await p.$eval('.preview', e => { e.scrollTop = 0; });

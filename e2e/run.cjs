@@ -29,7 +29,7 @@ try {
     const crashed = run.status !== 0 || run.error
     console.log(`${fails.length || crashed ? '✗' : '✓'} ${file}: ${passes} passed${fails.length ? `, ${fails.length} failed` : ''}${crashed ? ' (crashed)' : ''}`)
     for (const l of fails) console.log('    ' + l)
-    if (crashed) console.log(out.split('\n').filter((l) => /Error|at .*\.cjs/.test(l)).slice(0, 6).map((l) => '    ' + l).join('\n'))
+    if (crashed) console.log((run.stderr || out).trim().split('\n').slice(0, 12).map((l) => '    ' + l).join('\n'))
     if (fails.length || crashed) failed++
   }
 } finally {
