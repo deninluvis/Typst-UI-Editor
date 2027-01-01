@@ -225,7 +225,7 @@ export default function App({ store }) {
     const doc = view.state.doc.toString()
     const r = wrap(doc, from, to, tool)
     view.dispatch({
-      changes: { from, to, insert: r.text.slice(from, r.text.length - (doc.length - to)) },
+      changes: minimalChange(doc, r.text), // block tools can grow past the selection
       selection: { anchor: r.selStart, head: r.selEnd },
       scrollIntoView: true,
     })

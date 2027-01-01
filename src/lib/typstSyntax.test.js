@@ -39,3 +39,9 @@ test('math stays open across lines', () => {
   tokens('$ a +', state)
   assert.ok(tokens('b $', state).some(([, k]) => k === 'variableName'))
 })
+
+test('a heading at the start of a [content] block, as Typst reads it', () => {
+  const t = tokens('#align(center)[= Test File]')
+  assert.ok(t.some(([s, k]) => s === '= Test File' && k === 'heading'), JSON.stringify(t))
+  assert.ok(!tokens('a [b = c]').some(([, k]) => k === 'heading'))
+})

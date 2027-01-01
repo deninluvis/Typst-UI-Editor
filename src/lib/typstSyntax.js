@@ -38,6 +38,8 @@ export const typstSyntax = {
       return 'monospace'
     }
     if (stream.sol() && stream.match(/^\s*=+\s.*/)) return 'heading'
+    // The start of a [content] block counts as a line start, so `#align(center)[= Title]` is a heading.
+    if (stream.string[stream.pos - 1] === '[' && stream.match(/^\s*=+\s[^\]\n]*/)) return 'heading'
     if (stream.sol() && stream.match(/^\s*[-+]\s/)) return 'keyword'
     if (stream.match(/^#[\w.-]+/)) return 'keyword'
     if (stream.match(/^\*[^*\n]+\*/)) return 'strong'
