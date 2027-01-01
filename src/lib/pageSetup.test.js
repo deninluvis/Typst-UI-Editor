@@ -62,3 +62,8 @@ test('equation numbering line', () => {
   assert.match(buildSetup(s({ equationNumbering: true })), /^#set math\.equation\(numbering: "\(1\)"\)$/m)
   assert.equal(DEFAULTS.equationNumbering, false)
 })
+
+test('centre headings writes a show rule after the heading numbering', () => {
+  assert.match(buildSetup(s({ headingNumbering: '1.', centerHeadings: true })), /^#set heading\(numbering: "1\."\)\n#show heading: align\.with\(center\)$/m)
+  assert.ok(!buildSetup(DEFAULTS).includes('#show'))
+})
