@@ -43,7 +43,7 @@ export default function Sidebar({ docs, currentId, onSelect, onNew, onDelete, ou
   return (
     <aside className="sidebar" aria-label="Documents">
       <div className="sidebar-tabs" role="tablist">
-        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}
+        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} title={t} onClick={() => setTab(t)}>{t === 'Documents' ? 'Docs' : t}</button>)}
       </div>
       {tab === 'Documents' && <button className="new-doc" aria-label="New document" onClick={onNew}><Plus size={15} /> New document</button>}
       {tab === 'Documents' && (
