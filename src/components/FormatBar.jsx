@@ -1,6 +1,6 @@
 import { BookPlus, Table, Tag } from 'lucide-react'
 import { IconButton } from './Toolbar.jsx'
-import { BIB_STYLES, CODE_LANGS, COLORS, CONTENTS, FIGURES, FONTS, FORMAT_TOOLS, SIZES, codeBlockTool, insertTool, labelTool, textTool } from '../data/format.js'
+import { BIB_STYLES, CODE_LANGS, COLORS, CONTENTS, FIGURES, FONTS, FORMAT_TOOLS, QUICK, SIZES, codeBlockTool, insertTool, labelTool, textTool } from '../data/format.js'
 
 // A select that applies its choice once and then shows its label again.
 function PickerSelect({ label, options, onPick, render = (o) => o }) {
@@ -33,6 +33,7 @@ export default function FormatBar({ onTool, labels, onTable, extraFonts = [], ci
       <IconButton title="Add label" icon={Tag} onClick={() => onTool(labelTool)} />
       <PickerSelect label={labels.length ? 'Reference' : 'No labels yet'} options={labels} render={(l) => `@${l}`} onPick={(l) => onTool(insertTool(`@${l}`))} />
       <PickerSelect label="Contents" options={Object.keys(CONTENTS)} onPick={(k) => onTool(insertTool(CONTENTS[k]))} />
+      <PickerSelect label="Insert" options={Object.keys(QUICK)} onPick={(k) => onTool(insertTool(QUICK[k]))} />
       <span className="divider" />
       <IconButton title="Add sources (.bib or .yml)" icon={BookPlus} onClick={onAddSources} />
       <PickerSelect label={citeKeys.length ? 'Cite' : 'No sources yet'} options={citeKeys} render={(k) => `@${k}`} onPick={(k) => onTool(insertTool(`@${k}`))} />

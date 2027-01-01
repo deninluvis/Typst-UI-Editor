@@ -16,7 +16,7 @@ const ok = (name, v) => console.log((v ? 'PASS ' : 'FAIL ') + name);
 
   // Outline
   await p.click('.sidebar [role=tab]:text("Outline")');
-  const items = await p.$$eval('.outline button', bs => bs.map(b => b.textContent));
+  const items = await p.$$eval('.outline .jump', bs => bs.map(b => b.textContent));
   ok('outline lists headings', JSON.stringify(items) === '["Introduction","Methods","Details"]');
   await p.click('.outline button:text("Methods")'); await p.waitForTimeout(800);
   const line = await p.$eval('.cm-activeLine', e => e.innerText);

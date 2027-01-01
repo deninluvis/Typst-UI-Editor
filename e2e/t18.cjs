@@ -17,13 +17,14 @@ const text = (p) => p.$eval('.cm-content', el => el.innerText.replace(/\u200b/g,
   await p.click('[aria-label="Version history"]');
   const versions = await p.$$eval('.history-list summary', s => s.length);
   ok(`history lists earlier versions (${versions})`, versions >= 2);
-  const firstPre = await p.$eval('.history-list li:first-child pre', e => e.textContent);
-  ok('newest version is the text before the last gap', firstPre.trim() === '= Version A');
+  const firstPre = await p.$eval('.history-list li:first-child pre.diff', e => [...e.querySelectorAll('.del')].map(x => x.textContent.slice(2).trim()).join('\n'));
+  ok('newest version is the text before the last gap', firstPre === '= Version A');
+  ok('history shows what changed since (added and removed lines)', (await p.$$eval('.history-list li:first-child .diff .add', a => a.length)) > 0);
   await p.click('.history-list li:first-child .link');
   ok('restore puts the old text back', (await text(p)) === '= Version A' && !(await p.isVisible('dialog.history[open]')));
   await p.waitForTimeout(400);
   await p.click('[aria-label="Version history"]');
-  ok('restoring keeps the replaced text as a version', (await p.$eval('.history-list li:first-child pre', e => e.textContent)).trim() === '= Version B');
+  ok('restoring keeps the replaced text as a version', (await p.$eval('.history-list li:first-child pre.diff', e => [...e.querySelectorAll('.del')].map(x => x.textContent.slice(2).trim()).join('\n'))) === '= Version B');
   await p.keyboard.press('Escape');
   await p.click('.cm-content'); await p.keyboard.press('Control+z');
 

@@ -15,12 +15,13 @@ export function IconButton({ title, icon: Icon, onClick }) {
   )
 }
 
-function TemplateSelect({ onTemplate, className, children }) {
+function TemplateSelect({ onTemplate, onGallery, className, children }) {
   return (
     <label className={className} title="New from template">
       {children}
-      <select aria-label="New from template" value="" onChange={(e) => onTemplate(TEMPLATES[e.target.value])}>
+      <select aria-label="New from template" value="" onChange={(e) => (e.target.value === 'gallery' ? onGallery() : onTemplate(TEMPLATES[e.target.value]))}>
         <option value="" disabled>New from template</option>
+        <option value="gallery">Browse with pictures…</option>
         {TEMPLATES.map((t, i) => <option key={t.name} value={i}>{t.name[0].toUpperCase() + t.name.slice(1)}</option>)}
       </select>
     </label>
@@ -39,7 +40,7 @@ function ExportSelect({ onExport, className }) {
   )
 }
 
-export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, onFind, onHistory, onShare, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport, onSettings }) {
+export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onGallery, onOpen, onSave, onPageSetup, onFiles, onFind, onHistory, onShare, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport, onSettings }) {
   // Document-level actions: icons on wide screens, the More menu on phones.
   const actions = [
     { title: 'Open .typ file', icon: FolderOpen, onClick: onOpen },
@@ -62,7 +63,7 @@ export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSideba
         <Ellipsis {...ICON} />
       </button>
       <div id="more-menu" className="more-menu" popover="auto" role="menu" aria-label="More">
-        <TemplateSelect className="menu-item" onTemplate={closeMenu(onTemplate)}><LayoutTemplate {...ICON} /> New from template</TemplateSelect>
+        <TemplateSelect className="menu-item" onTemplate={closeMenu(onTemplate)} onGallery={closeMenu(onGallery)}><LayoutTemplate {...ICON} /> New from template</TemplateSelect>
         {actions.map((a) => (
           <button key={a.title} className="menu-item" role="menuitem" onClick={closeMenu(a.onClick)}>
             <a.icon {...ICON} /> {a.title.replace(/ \(.*\)$/, '')}
@@ -75,7 +76,7 @@ export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSideba
       </div>
       <nav className="tools" aria-label="Toolbar">
         <span className="desktop-only">
-          <TemplateSelect className="tool template" onTemplate={onTemplate}><LayoutTemplate {...ICON} /></TemplateSelect>
+          <TemplateSelect className="tool template" onTemplate={onTemplate} onGallery={onGallery}><LayoutTemplate {...ICON} /></TemplateSelect>
           {actions.map((a) => <IconButton key={a.title} {...a} />)}
           <span className="divider" />
         </span>

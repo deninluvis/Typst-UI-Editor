@@ -1,9 +1,22 @@
 import { useEffect, useRef } from 'react'
 import { RotateCcw, X } from 'lucide-react'
 import { wordCount } from '../lib/stats.js'
+import { lineDiff } from '../lib/diff.js'
+
+// What restoring would undo: lines added since the version (+) and lines it had that are gone now (−).
+function Changes({ before, after }) {
+  const changed = lineDiff(before, after).filter((d) => d.type !== 'same')
+  if (!changed.length) return <p className="packages-note">Same as the current text.</p>
+  return (
+    <pre className="diff" aria-label="Changes since this version">
+      {changed.slice(0, 200).map((d, i) => <span key={i} className={d.type}>{d.type === 'add' ? '+ ' : '− '}{d.line}{'\n'}</span>)}
+      {changed.length > 200 ? `… ${changed.length - 200} more changed lines` : ''}
+    </pre>
+  )
+}
 
 // Earlier versions of the open document, newest first, each with a Restore button.
-export default function HistoryDialog({ open, doc, onRestore, onClose }) {
+export default function HistoryDialog({ open, doc, current = '', onRestore, onClose }) {
   const ref = useRef(null)
   useEffect(() => {
     const d = ref.current
@@ -31,7 +44,7 @@ export default function HistoryDialog({ open, doc, onRestore, onClose }) {
                 <b>{new Date(v.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</b>
                 <span>{wordCount(v.text)} words</span>
               </summary>
-              <pre>{v.text.slice(0, 2000)}{v.text.length > 2000 ? '\n…' : ''}</pre>
+              <Changes before={v.text} after={current} />
             </details>
             <button className="link" onClick={() => { ref.current.close(); onRestore(v.text) }}><RotateCcw size={14} /> Restore</button>
           </li>

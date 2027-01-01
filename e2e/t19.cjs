@@ -8,7 +8,7 @@ const text = (p) => p.$eval('.cm-content', el => el.innerText.replace(/\u200b/g,
   const settle = async () => { await p.waitForTimeout(500); await p.waitForSelector('.status:not(.compiling)', { timeout: 30000 }); return !!(await p.$('.status.saved')); };
 
   // Templates
-  const names = await p.$$eval('.topbar .template select option:not([disabled])', os => os.map(o => o.textContent));
+  const names = await p.$$eval('.topbar .template select option:not([disabled]):not([value=gallery])', os => os.map(o => o.textContent));
   ok(`templates include Invoice and Slides (${names.join(', ')})`, names.includes('Invoice') && names.includes('Slides'));
   for (const name of names) {
     await p.selectOption('.topbar .template select', { label: name });

@@ -15,7 +15,7 @@ import PalettePanel from './components/PalettePanel.jsx'
 import PackagesDialog from './components/PackagesDialog.jsx'
 import SettingsDialog from './components/SettingsDialog.jsx'
 import HistoryDialog from './components/HistoryDialog.jsx'
-import { openSearchPanel } from '@codemirror/search'
+import { SearchQuery, findNext, openSearchPanel, setSearchQuery } from '@codemirror/search'
 import { isolateHistory } from '@codemirror/commands'
 import { editDoc } from './lib/history.js'
 import { entryScript, newVersionReady } from './lib/update.js'
@@ -32,6 +32,10 @@ import { backupDue } from './lib/backup.js'
 import { decodeShare, encodeShare } from './lib/share.js'
 import { shrinkImage } from './lib/image.js'
 import Tour from './components/Tour.jsx'
+import TemplateGallery from './components/TemplateGallery.jsx'
+import { purgeBin } from './lib/bin.js'
+import { docLang } from './lib/spell.js'
+import { moveSection } from './lib/sections.js'
 import { headingIndexAt, headingLine } from './lib/jump.js'
 import { wrap } from './lib/wrap.js'
 import { docStats } from './lib/stats.js'
@@ -109,6 +113,9 @@ export default function App({ store }) {
     if (!localStorage.getItem('firstSeen')) localStorage.setItem('firstSeen', Date.now())
     return backupDue({ now: Date.now(), lastBackup: Number(localStorage.getItem('lastBackup')), firstSeen: Number(localStorage.getItem('firstSeen')), snoozedUntil: Number(localStorage.getItem('backupSnooze')), hasWork: store.docs.some((d) => d.text.trim()) })
   })
+  const [bin, setBin] = useState(() => purgeBin(store.bin, Date.now())) // deleted documents, kept 30 days
+  const [pinned, setPinned] = useState(() => JSON.parse(localStorage.getItem('pinned') ?? '[]'))
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const [goals, setGoals] = useState(() => JSON.parse(localStorage.getItem('goals') ?? '{}')) // word goal per document id
   const viewRef = useRef(null)
   const panesRef = useRef(null)
@@ -357,12 +364,50 @@ export default function App({ store }) {
     setStore((s) => ({ docs: [doc, ...s.docs], currentId: doc.id }))
   }
 
+  function keepBin(next) {
+    setBin(next)
+    store.saveBin(next).catch((e) => setSaveError(saveProblem(e, 'the bin was not saved', 'Deleted documents may come back after a reload.')))
+  }
+
+  // Deleting moves a document to the bin; it can be restored for 30 days.
   function deleteDocument(id) {
-    if (!confirm(`Delete "${docTitle(docs.find((d) => d.id === id).text)}"? This cannot be undone.`)) return
+    keepBin([{ ...docs.find((d) => d.id === id), deleted: Date.now() }, ...bin])
     setStore((s) => {
       const left = removeDoc(s.docs, id)
       return { docs: left, currentId: left.some((d) => d.id === s.currentId) ? s.currentId : left[0].id }
     })
+  }
+
+  function restoreFromBin(id) {
+    const { deleted, ...doc } = bin.find((d) => d.id === id) // eslint-disable-line no-unused-vars
+    keepBin(bin.filter((d) => d.id !== id))
+    setStore((s) => ({ docs: [doc, ...s.docs.filter((d) => d.id !== id)], currentId: doc.id }))
+  }
+
+  function deleteForever(id) {
+    if (confirm(`Delete "${docTitle(bin.find((d) => d.id === id).text)}" for good? This cannot be undone.`)) keepBin(bin.filter((d) => d.id !== id))
+  }
+
+  function togglePin(id) {
+    const next = pinned.includes(id) ? pinned.filter((p) => p !== id) : [...pinned, id]
+    localStorage.setItem('pinned', JSON.stringify(next))
+    setPinned(next)
+  }
+
+  // Opens a document from the search box and highlights the first match.
+  function openSearchResult(id, query) {
+    flushSync(() => setStore((s) => ({ ...s, currentId: id })))
+    const view = viewRef.current
+    setPane('editor')
+    openSearchPanel(view)
+    view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: query, caseSensitive: false })) })
+    findNext(view)
+  }
+
+  // Outline: move a heading's whole section before heading `to`; one undo step.
+  function moveSectionTo(from, to) {
+    const view = viewRef.current
+    view.dispatch({ changes: minimalChange(view.state.doc.toString(), moveSection(view.state.doc.toString(), from, to)), annotations: isolateHistory.of('full') })
   }
 
   async function openFile() {
@@ -513,6 +558,7 @@ export default function App({ store }) {
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
         onTemplate={(t) => addDocument(t.text)}
+        onGallery={() => setGalleryOpen(true)}
         onOpen={openFile}
         onSave={saveFile}
         onPageSetup={() => setSetupOpen(true)}
@@ -554,7 +600,7 @@ export default function App({ store }) {
         onClearAll={clearAllData}
         onClose={() => setSettingsOpen(false)}
       />
-      <HistoryDialog open={historyOpen} doc={docs.find((d) => d.id === currentId)} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />
+      <HistoryDialog open={historyOpen} doc={docs.find((d) => d.id === currentId)} current={source} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />
       <PackagesDialog
         open={packagesOpen}
         onInsert={(line) => { setPackagesOpen(false); applyTool({ before: `${line}\n`, after: '', placeholder: '' }) }}
@@ -614,6 +660,7 @@ export default function App({ store }) {
         </div>
       )}
       <Tour />
+      <TemplateGallery open={galleryOpen} onPick={(t) => { setGalleryOpen(false); addDocument(t.text) }} onClose={() => setGalleryOpen(false)} />
       <div className="pane-tabs phone-only" role="tablist" aria-label="View">
         <button role="tab" aria-selected={pane === 'editor'} onClick={() => setPane('editor')}>Edit</button>
         <button role="tab" aria-selected={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button>
@@ -630,6 +677,13 @@ export default function App({ store }) {
           }}
             onNew={() => addDocument(newDocText(settings.newDoc))}
             onDelete={deleteDocument}
+            bin={bin}
+            onRestore={restoreFromBin}
+            onDeleteForever={deleteForever}
+            pinned={pinned}
+            onPin={togglePin}
+            onSearchResult={openSearchResult}
+            onMoveSection={moveSectionTo}
             outline={outlineOf(source)}
             source={source}
             onNote={goToPos}
@@ -639,7 +693,7 @@ export default function App({ store }) {
           />
         )}
         <main className="panes" data-pane={pane} ref={panesRef} style={{ '--split': `${split}%` }}>
-          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} lineWrap={settings.lineWrap} lineNumbers={settings.lineNumbers} fontSize={settings.editorFontSize} assist={settings.assist} spellcheck={settings.spellcheck} keys={keys} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={settings.autosave ? saveFile : keepDocs} />
+          <SourceEditor viewRef={viewRef} docId={currentId} value={source} diagnostics={diagnostics} lineWrap={settings.lineWrap} lineNumbers={settings.lineNumbers} fontSize={settings.editorFontSize} assist={settings.assist} spellcheck={settings.spellcheck} lang={docLang(source)} citeKeys={citeKeys} keys={keys} onCursor={setCursor} onChange={setSource} onTool={applyTool} onSave={settings.autosave ? saveFile : keepDocs} />
           <div
             className="resizer"
             role="separator"
@@ -657,6 +711,8 @@ export default function App({ store }) {
             onZoom={(d) => setZoom((z) => Math.min(200, Math.max(50, z + d)))}
             stats={docStats(source, pageBoxes(svg).length)}
             goal={goals[currentId]}
+            dark={settings.darkPreview}
+            onDark={() => setSettings({ ...settings, darkPreview: !settings.darkPreview })}
             onGoal={setGoal}
             problems={diagnostics.map((d) => ({ line: diagLine(d), text: friendly(d.message), original: d.message, severity: d.severity }))}
             onProblem={goToLine}
