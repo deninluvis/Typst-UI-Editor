@@ -39,7 +39,8 @@ const text = (p) => p.$eval('.cm-content', el => el.innerText.replace(/\u200b/g,
   await p.keyboard.press('Escape');
 
   await p.click('[aria-label="Settings"]');
-  ok('Settings shows whether data is kept permanently', (await p.$eval('[aria-label="Storage used"]', e => e.innerText)).includes('Kept permanently'));
+  // the browser answers "persisted?" asynchronously, so wait for the row
+  ok('Settings shows whether data is kept permanently', await p.waitForFunction(() => document.querySelector('[aria-label="Storage used"]')?.innerText.includes('Kept permanently'), null, { timeout: 10000 }).then(() => true, () => false));
   await p.keyboard.press('Escape');
 
   ok('no update banner at first', !(await p.$('.update-bar')));
