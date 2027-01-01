@@ -9,11 +9,23 @@ function pageClick(ev, onPageClick) {
   onPageClick(y, offsets)
 }
 
-export default function Preview({ svg, error, zoom, onZoom, stats, onPageClick }) {
+export default function Preview({ svg, error, problems = [], onProblem, zoom, onZoom, stats, goal, onGoal, onPageClick }) {
   return (
     <section className="preview-pane">
       <div className="preview">
         {error && <pre className="error">{error}</pre>}
+        {problems.length > 0 && (
+          <ul className="error problems" aria-label="Problems">
+            {problems.map((p, i) => (
+              <li key={i}>
+                <button onClick={() => onProblem(p.line)}>
+                  <strong>Line {p.line + 1}{p.severity === 'warning' ? ' (warning)' : ''}:</strong> {p.text}
+                  {p.text !== p.original && <small>{p.original}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {svg
           ? <div
               className="pages"
@@ -22,12 +34,15 @@ export default function Preview({ svg, error, zoom, onZoom, stats, onPageClick }
               onClick={(ev) => pageClick(ev, onPageClick)}
               dangerouslySetInnerHTML={{ __html: svg }}
             />
-          : !error && <p className="loading">Loading Typst…</p>}
+          : !error && !problems.length && <p className="loading">Loading Typst…</p>}
       </div>
       <footer className="statusbar">
         <span className="stats">
           <span>{stats.pages} {stats.pages === 1 ? 'page' : 'pages'}</span>
-          <span>{stats.words} {stats.words === 1 ? 'word' : 'words'}</span>
+          <button className="goal" title="Set a word goal" onClick={onGoal}>
+            {goal ? `${stats.words} / ${goal} words` : `${stats.words} ${stats.words === 1 ? 'word' : 'words'}`}
+            {goal > 0 && <progress max={goal} value={Math.min(stats.words, goal)} aria-label="Word goal progress" />}
+          </button>
           <span>{stats.characters.toLocaleString()} characters</span>
           <span>{stats.minutes} min read</span>
         </span>

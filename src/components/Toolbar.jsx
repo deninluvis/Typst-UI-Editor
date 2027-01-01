@@ -1,4 +1,4 @@
-import { Settings, Download, FolderOpen, FolderTree, Image, Shapes, Braces, Package, LayoutTemplate, PanelLeft, Pi, Save, Settings2, Search, History, Ellipsis } from 'lucide-react'
+import { Settings, Download, FolderOpen, FolderTree, Image, Shapes, Braces, Package, LayoutTemplate, PanelLeft, Pi, Save, Settings2, Search, History, Ellipsis, Share2 } from 'lucide-react'
 import { TOOLS } from '../data/tools.js'
 import { TEMPLATES } from '../data/templates.js'
 import { keyLabel, toolName } from '../lib/shortcuts.js'
@@ -39,7 +39,7 @@ function ExportSelect({ onExport, className }) {
   )
 }
 
-export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, onFind, onHistory, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport, onSettings }) {
+export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSidebar, onTool, onTemplate, onOpen, onSave, onPageSetup, onFiles, onFind, onHistory, onShare, mathOpen, onToggleMath, drawOpen, onToggleDraw, scriptOpen, onToggleScript, onPackages, onImage, onDownload, onExport, onSettings }) {
   // Document-level actions: icons on wide screens, the More menu on phones.
   const actions = [
     { title: 'Open .typ file', icon: FolderOpen, onClick: onOpen },
@@ -48,6 +48,7 @@ export default function Toolbar({ keys = {}, status, sidebarOpen, onToggleSideba
     { title: 'Project files', icon: FolderTree, onClick: onFiles },
     { title: 'Find and replace (Ctrl+F)', icon: Search, onClick: onFind },
     { title: 'Version history', icon: History, onClick: onHistory },
+    { title: 'Share as a link', icon: Share2, onClick: onShare },
     { title: 'Packages', icon: Package, onClick: onPackages },
   ]
   const closeMenu = (fn) => (...args) => { document.getElementById('more-menu')?.hidePopover?.(); fn(...args) }

@@ -22,3 +22,18 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+
+  # Browser tests: the real app in Chromium (phone layout, export, templates, dialogs...).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e

@@ -1,0 +1,26 @@
+const { chromium, devices } = require('playwright');
+const ok = (name, v) => console.log((v ? 'PASS ' : 'FAIL ') + name);
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:4173'); await p.waitForSelector('.pages svg', { state: 'attached', timeout: 90000 });
+  ok('editor shown, preview hidden', await p.isVisible('.cm-content') && !(await p.isVisible('.preview-pane')));
+  ok('Bold button visible on phone', await p.isVisible('.tools [aria-label^="Bold"]'));
+  const h = await p.$eval('.tools [aria-label^="Bold"]', e => e.getBoundingClientRect().height);
+  ok(`touch target at least 40px (${h})`, h >= 40);
+  await p.click('[role=tab]:text("Preview")');
+  ok('Preview tab shows preview, hides editor', await p.isVisible('.pages svg') && !(await p.isVisible('.cm-content')));
+  await p.click('.pages svg', { position: { x: 60, y: 60 } }); await p.waitForTimeout(800);
+  ok('tapping the preview goes back to the editor', await p.isVisible('.cm-content'));
+  await p.click('[aria-label="More"]');
+  ok('More menu opens', await p.isVisible('#more-menu'));
+  await p.click('#more-menu >> text=Page setup'); await p.waitForTimeout(300);
+  ok('menu item runs and closes the menu', !(await p.isVisible('#more-menu')) && await p.isVisible('dialog.setup[open]'));
+  await p.keyboard.press('Escape');
+  await p.click('[aria-label="More"]');
+  const dl = p.waitForEvent('download', { timeout: 20000 });
+  await p.selectOption('#more-menu select[aria-label="Export"]', 'svg');
+  ok('Export from the menu downloads', (await dl.catch(() => null))?.suggestedFilename().endsWith('.svg'));
+  ok('no page errors', errs.length === 0); if (errs.length) console.log(errs);
+  await b.close();
+})();

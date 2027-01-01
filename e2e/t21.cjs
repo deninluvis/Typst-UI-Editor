@@ -1,0 +1,27 @@
+const { chromium } = require('playwright');
+const ok = (name, v) => console.log((v ? 'PASS ' : 'FAIL ') + name);
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1300, height: 900 } });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:4173'); await p.waitForSelector('.pages svg', { timeout: 90000 });
+  const settle = async () => { await p.waitForTimeout(700); await p.waitForSelector('.status:not(.compiling)', { timeout: 30000 }); return !!(await p.$('.status.saved')); };
+  const headingX = () => p.$eval('.pages g.typst-page', (page) => { const g = page.querySelector('use, path[d]'); return (g.getBoundingClientRect().left - page.getBoundingClientRect().left) / page.getBoundingClientRect().width; });
+  await p.click('.cm-content'); await p.keyboard.press('Control+a'); await p.keyboard.insertText('= Test File\n\nSome body text here.');
+  await settle(); const before = await headingX();
+  await p.click('[aria-label="Page setup"]');
+  await p.click('dialog[aria-labelledby=setup-title] label:has-text("Centre headings") input');
+  await p.click('dialog[aria-labelledby=setup-title] label:has-text("Justify all text") input');
+  await p.click('dialog[aria-labelledby=setup-title] button:has-text("Done")');
+  const src = await p.$eval('.cm-content', e => e.innerText);
+  ok('writes #show heading: align.with(center)', src.includes('#show heading: align.with(center)'));
+  ok('writes #set par(justify: true)', src.includes('#set par(justify: true)'));
+  ok('compiles', await settle());
+  const after = await headingX();
+  ok(`heading is centred (${before.toFixed(2)} → ${after.toFixed(2)})`, after > before + 0.2);
+  await p.click('[aria-label="Page setup"]');
+  ok('dialog reads the switches back', await p.isChecked('dialog[aria-labelledby=setup-title] label:has-text("Centre headings") input') && await p.isChecked('dialog[aria-labelledby=setup-title] label:has-text("Justify all text") input'));
+  await p.click('dialog[aria-labelledby=setup-title] label:has-text("Centre headings") input'); await p.click('dialog[aria-labelledby=setup-title] button:has-text("Done")');
+  ok('turning it off removes the line', !(await p.$eval('.cm-content', e => e.innerText)).includes('#show heading'));
+  ok('no page errors', !errs.length);
+  await b.close();
+})();
