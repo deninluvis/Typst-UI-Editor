@@ -102,7 +102,8 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .picker:hover { background: var(--hover); }
 .picker:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .editor .cm-lintRange-error { background-image: none; text-decoration: underline wavy #ef4444; text-underline-offset: 3px; }
-.editor .cm-tooltip-lint { background: var(--bg); color: var(--text); border-color: var(--border); }
+.editor .cm-tooltip { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 16px rgb(0 0 0 / 25%); }
+.editor .cm-tooltip-autocomplete ul li[aria-selected] { background: var(--accent); color: #fff; }
 
 /* Documents sidebar */
 .body { flex: 1; display: flex; min-height: 0; position: relative; }
@@ -251,7 +252,7 @@ pre.error { max-width: 820px; margin: 0 auto 16px; padding: 10px 14px; border-ra
 .picker.export { margin-right: 8px; }
 .print-frame { position: fixed; width: 0; height: 0; border: 0; }
 @media (max-width: 760px) { .stats span:nth-child(n+3) { display: none; } }
-.hover-help { max-width: 420px; padding: 8px 10px; font-size: 13px; }
+.hover-help { max-width: min(420px, 90vw); padding: 8px 10px; font-size: 13px; }
 .hover-help code { display: block; font-size: 12px; color: var(--accent); white-space: pre-wrap; }
 .hover-help p { margin: 4px 0 0; color: var(--text); }
 

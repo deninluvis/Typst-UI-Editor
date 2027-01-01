@@ -6,6 +6,8 @@ A browser-based document editor for [Typst](https://typst.app). Write Typst on t
 
 ![Screenshot](docs/screenshot.png)
 
+More screenshots of every feature are in [docs/demo](docs/demo). Choose **New from template → Showcase** in the app to see them all in one document.
+
 Dark mode follows your system setting. On phones, Edit and Preview tabs give each the whole screen.
 
 ## Features
