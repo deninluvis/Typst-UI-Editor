@@ -14,7 +14,16 @@ Dark mode follows your system setting. On phones, Edit and Preview tabs give eac
 - Live preview while you type, with a status dot: green = saved, amber = compiling, red = error
 - Syntax highlighting, line numbers, undo and Find and replace (magnifier button or `Ctrl/Cmd + F`) in the editor (CodeMirror)
 - Spell check on your text only: the browser's checker skips code, math, raw text, labels and links
-- Version history (clock button): a version of each document is kept every 10 minutes while you write (up to 20); restore any of them, and Ctrl/Cmd + Z undoes a restore
+- Version history (clock button): a version of each document is kept every 10 minutes while you write (up to 20); each shows what changed since (added lines in green, removed ones struck through); restore any of them, and Ctrl/Cmd + Z undoes a restore
+- Paste from Word, Google Docs or web pages: bold, italic, underline, headings, lists, links and tables become Typst markup (Ctrl/Cmd + Shift + V pastes plain text)
+- Template gallery: *New from template → Browse with pictures…* shows the first page of every template
+- Bin: deleted documents can be restored for 30 days
+- Search all documents from the Docs tab; pin documents to keep them at the top
+- Outline: drag a heading, or use its up/down arrows, to move the whole section with its sub-headings
+- `@` suggestions: typing `@` lists the document's labels and the citation keys of your sources
+- Insert picker: today's date, page number, page count, signature line
+- Spell check follows the document's language (`#set text(lang: "fr")`, from Page setup)
+- Dark pages (moon button by the zoom): the preview pages turn dark while you write; the PDF stays white
 - Phone layout: Edit / Preview tabs, formatting buttons on their own row, the rest in the ⋯ More menu, and bigger buttons on touch screens
 - A bar offers to reload when a new version of the app has been published
 - Backup reminder: after 7 days without a backup, a bar offers the project .zip in one tap (or *Remind me tomorrow*)

@@ -23,12 +23,12 @@ const ok = (name, v) => console.log((v ? 'PASS ' : 'FAIL ') + name);
   // error status
   await setText(p, '#foo('); await p.waitForSelector('.status.error', { timeout: 15000 }); ok('error status', true);
   // template (confirm auto-accepted)
-  const idx = await p.$eval('.template select', s => [...s.options].findIndex(o => o.textContent === 'Report') - 1);
+  const idx = await p.$eval('.template select', s => [...s.options].find(o => o.textContent === 'Report').value);
   await p.selectOption('.template select', String(idx));
   ok('template loads', (await getText(p)).includes('Report Title'));
   await p.waitForSelector('.status.saved', { timeout: 15000 }); ok('report template compiles', true);
   for (const name of ['Letter', 'CV', 'Paper', 'Blank']) {
-    const i = await p.$eval('.template select', (s, n) => [...s.options].findIndex(o => o.textContent === n) - 1, name);
+    const i = await p.$eval('.template select', (s, n) => [...s.options].find(o => o.textContent === n).value, name);
     await p.selectOption('.template select', String(i)); await p.waitForTimeout(400);
     await p.waitForSelector('.status:not(.compiling)', { timeout: 15000 });
     ok(`template ${name} compiles`, await p.$('.status.saved') !== null);

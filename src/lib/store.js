@@ -29,17 +29,18 @@ function openDb(idb) {
 
 async function readAll(db) {
   const tx = db.transaction(['docs', 'files', 'meta'])
-  const [docs, paths, urls, order = [], currentId] = await Promise.all([
+  const [docs, paths, urls, order = [], currentId, bin = []] = await Promise.all([
     result(tx.objectStore('docs').getAll()),
     result(tx.objectStore('files').getAllKeys()),
     result(tx.objectStore('files').getAll()),
     result(tx.objectStore('meta').get('order')),
     result(tx.objectStore('meta').get('currentId')),
+    result(tx.objectStore('meta').get('bin')),
   ])
   // A document another tab added is missing from `order` (-1), so it comes first.
   docs.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
   const asText = paths.filter((p, i) => typeof urls[i] === 'string' && BASE64.test(urls[i])) // from before bytes were kept
-  return { docs, files: Object.fromEntries(paths.map((p, i) => [p, fromStored(urls[i])])), asText, currentId }
+  return { docs, files: Object.fromEntries(paths.map((p, i) => [p, fromStored(urls[i])])), asText, currentId, bin }
 }
 
 const byId = (docs) => new Map(docs.map((d) => [d.id, d]))
@@ -210,6 +211,12 @@ export async function openStore(idb, local, fallbackText, channel) {
   return {
     docs,
     files,
+    bin: stored.bin ?? [], // deleted documents, { ...doc, deleted }
+    async saveBin(bin) {
+      const tx = needDb().transaction('meta', 'readwrite')
+      tx.objectStore('meta').put(bin, 'bin')
+      await finished(tx)
+    },
     currentId: openId,
     error,
     isSaved,

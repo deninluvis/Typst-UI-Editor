@@ -22,7 +22,7 @@ const titles = (p) => p.$$eval('.doc-title', els => els.map(e => e.textContent))
   await p.click('.doc-title:text("Second")'); ok('switch back', (await getText(p)) === '= Second');
   await p.waitForTimeout(500); await p.reload(); await p.waitForSelector('.pages svg', { timeout: 90000 }); // the wait lets the switch reach IndexedDB first
   ok('persist after reload', (await titles(p)).length === 2 && (await getText(p)) === '= Second');
-  const idx = await p.$eval('.template select', s => [...s.options].findIndex(o => o.textContent === 'Report') - 1);
+  const idx = await p.$eval('.template select', s => [...s.options].find(o => o.textContent === 'Report').value);
   await p.selectOption('.template select', String(idx));
   ok('template makes new doc', (await titles(p)).length === 3 && (await getText(p)).includes('Report Title'));
   await p.click('li.current .delete'); await p.waitForTimeout(200);

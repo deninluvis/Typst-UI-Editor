@@ -4,6 +4,14 @@ import {
 } from 'lucide-react'
 
 // Fonts Typst loads in the browser. Custom fonts come with the asset manager (roadmap section 6).
+// Quick inserts: the format bar's Insert picker.
+export const QUICK = {
+  "Today's date": '#datetime.today().display("[day] [month repr:long] [year]")',
+  'Page number': '#context counter(page).display()',
+  'Page count': '#context counter(page).final().first()',
+  'Signature line': '\n#v(2em)\n#line(length: 6cm)\nName\n',
+}
+
 export const FONTS = ['Libertinus Serif', 'New Computer Modern', 'DejaVu Sans Mono']
 export const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36]
 // Typst's built-in colour names.

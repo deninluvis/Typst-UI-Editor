@@ -10,6 +10,7 @@ import { toEditorDiagnostics } from '../lib/diagnostics.js'
 import { TOOLS } from '../data/tools.js'
 import { completionsAt, hoverAt } from '../lib/complete.js'
 import { codeRanges } from '../lib/spell.js'
+import { htmlToTypst } from '../lib/paste.js'
 import { toolName } from '../lib/shortcuts.js'
 
 const wrapping = new Compartment()
@@ -18,7 +19,8 @@ const spelling = new Compartment()
 const toolKeys = new Compartment()
 const wrapExt = (on) => (on ? EditorView.lineWrapping : [])
 
-const completeTypst = (ctx) => completionsAt(ctx.state.doc.toString(), ctx.pos)
+let citeKeysNow = [] // citation keys of the project's .bib/.yml files, for @ suggestions (one editor per page)
+const completeTypst = (ctx) => completionsAt(ctx.state.doc.toString(), ctx.pos, citeKeysNow)
 
 const typstHelp = [
   // one function object: CodeMirror matches running completions to their source by identity
@@ -44,7 +46,20 @@ const skipCode = ViewPlugin.fromClass(class {
   update(u) { if (u.docChanged) this.decorations = this.build(u.view) }
   build(view) { return Decoration.set(codeRanges(view.state.doc.toString()).map(([a, b]) => noSpell.range(a, b))) }
 }, { decorations: (v) => v.decorations })
-const spellExt = (on) => [EditorView.contentAttributes.of({ spellcheck: on ? 'true' : 'false' }), on ? skipCode : []]
+// `lang`: the document's language, so the browser checks spelling in it (if it has that dictionary).
+const spellExt = (on, lang) => [EditorView.contentAttributes.of({ spellcheck: on ? 'true' : 'false', ...(lang && { lang }) }), on ? skipCode : []]
+
+// Formatted text from Word, Google Docs or web pages arrives as Typst markup. Ctrl+Shift+V still pastes plain text.
+const richPaste = EditorView.domEventHandlers({
+  paste(e, view) {
+    const html = e.clipboardData?.getData('text/html')
+    const typst = html && htmlToTypst(new DOMParser().parseFromString(html, 'text/html').body)
+    if (!typst) return false
+    e.preventDefault()
+    view.dispatch(view.state.replaceSelection(typst), { scrollIntoView: true, userEvent: 'input.paste' })
+    return true
+  },
+})
 
 const highlight = HighlightStyle.define([
   { tag: t.heading, color: 'var(--syn-heading)', fontWeight: '700' },
@@ -60,10 +75,11 @@ const highlight = HighlightStyle.define([
 
 // `viewRef.current` is the CodeMirror EditorView. A new `docId` loads `value` with a fresh undo history.
 // `keys`: { [tool name]: CodeMirror key or null }, from lib/shortcuts.js.
-export default function SourceEditor({ viewRef, docId, value, diagnostics, lineWrap = true, lineNumbers = true, fontSize = 14, assist = true, spellcheck = true, keys = {}, onChange, onCursor, onTool, onSave }) {
+export default function SourceEditor({ viewRef, docId, value, diagnostics, lineWrap = true, lineNumbers = true, fontSize = 14, assist = true, spellcheck = true, lang = null, citeKeys = [], keys = {}, onChange, onCursor, onTool, onSave }) {
   const hostRef = useRef(null)
+  citeKeysNow = citeKeys
   const handlers = useRef({}) // latest callbacks, read by the editor's long-lived listeners
-  handlers.current = { onChange, onCursor, onTool, onSave, lineWrap, assist, spellcheck, keys }
+  handlers.current = { onChange, onCursor, onTool, onSave, lineWrap, assist, spellcheck, lang, keys }
 
   const run = (fn) => () => (fn(), true)
   const toolKeymap = (keys) => Prec.highest(keymap.of(
@@ -83,7 +99,8 @@ export default function SourceEditor({ viewRef, docId, value, diagnostics, lineW
         StreamLanguage.define(typstSyntax),
         syntaxHighlighting(highlight),
         assisting.of(h.assist ? typstHelp : []),
-        spelling.of(spellExt(h.spellcheck)),
+        spelling.of(spellExt(h.spellcheck, h.lang)),
+        richPaste,
         EditorView.contentAttributes.of({ 'aria-label': 'Typst source' }),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) handlers.current.onChange(u.state.doc.toString())
@@ -115,10 +132,10 @@ export default function SourceEditor({ viewRef, docId, value, diagnostics, lineW
   useEffect(() => {
     viewRef.current.dispatch({ effects: [
       assisting.reconfigure(assist ? typstHelp : []),
-      spelling.reconfigure(spellExt(spellcheck)),
+      spelling.reconfigure(spellExt(spellcheck, lang)),
       toolKeys.reconfigure(toolKeymap(keys)),
     ] })
-  }, [assist, spellcheck, JSON.stringify(keys)]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [assist, spellcheck, lang, JSON.stringify(keys)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div className={`editor ${lineNumbers ? '' : 'no-numbers'}`} style={{ '--editor-font-size': `${fontSize}px` }} ref={hostRef} />
 }

@@ -66,3 +66,6 @@ export function codeRanges(text) {
   }
   return out
 }
+
+// The document's language from its last `#set text(lang: "..")`, so the spell checker uses it; null if unset.
+export const docLang = (source) => [...source.matchAll(/#set text\([^)]*\blang:\s*"([a-z]{2,3})"/g)].pop()?.[1] ?? null

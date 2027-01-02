@@ -1,3 +1,4 @@
+import { findLabels } from './refs.js'
 // Autocomplete and hover help from a built-in list of Typst functions plus the document's own #let names.
 // shortcut: no type information (methods, parameters); Typst's language server is not available in the browser build.
 import { TYPST_DOCS } from '../data/typstDocs.js'
@@ -8,7 +9,14 @@ const KEYWORDS = ['let', 'set', 'show', 'if', 'else', 'for', 'while', 'import', 
 export const ownNames = (text) => [...new Set([...text.matchAll(/\blet\s+([A-Za-z_][\w-]*)/g)].map((m) => m[1]))]
 
 // { from, options } for the identifier before pos when it follows # (or is inside code after #), else null.
-export function completionsAt(text, pos) {
+export function completionsAt(text, pos, citeKeys = []) {
+  // @ → labels in this document and citation keys (not e-mail addresses: no word character before @)
+  const at = /(?<![\w.])@([\w:.-]*)$/.exec(text.slice(Math.max(0, pos - 100), pos))
+  if (at) {
+    const options = [...findLabels(text).map((label) => ({ label, type: 'constant', detail: 'label' })), ...citeKeys.map((label) => ({ label, type: 'text', detail: 'citation' }))]
+      .filter((o) => o.label.startsWith(at[1]) && o.label !== at[1])
+    return options.length ? { from: pos - at[1].length, options } : null
+  }
   const m = /#([A-Za-z_][\w.-]*)$|(?<=#[^\n]*\(|#\{[^}]*)\b([A-Za-z_][\w.-]*)$/.exec(text.slice(Math.max(0, pos - 200), pos))
   const word = m?.[1] ?? m?.[2]
   if (!word) return null

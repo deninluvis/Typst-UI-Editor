@@ -273,3 +273,12 @@ test('files saved as base64 text by the previous version are converted to bytes 
   assert.equal(s.files['/a.png'], url)
   assert.equal((await rawGet()).type, 'image/png')
 })
+
+test('the bin survives a reload', async () => {
+  const idb = new IDBFactory()
+  const first = await openStore(idb, memory(), 'x')
+  assert.deepEqual(first.bin, [])
+  await first.saveBin([{ id: 'a', text: 'gone', updated: 1, deleted: 2 }])
+  const again = await openStore(idb, memory(), 'x')
+  assert.deepEqual(again.bin, [{ id: 'a', text: 'gone', updated: 1, deleted: 2 }])
+})
